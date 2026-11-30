@@ -30,7 +30,7 @@ export default async function DemoPage({
     theme: 'romantic',
     createdAt: new Date().toISOString(),
     media: [],
-    content: (template as any).mockData || {},
+    content: template.mockData || {},
   };
 
   return <WebsiteRenderer website={mockWebsite} />;

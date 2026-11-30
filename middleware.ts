@@ -6,14 +6,19 @@ import { authConfig } from './auth.config';
 const { auth } = NextAuth(authConfig);
 
 export default auth((req) => {
-  if (
-    req.nextUrl.pathname.startsWith('/admin') &&
-    req.nextUrl.pathname !== '/admin/login' &&
-    !req.auth
-  ) {
-    return NextResponse.redirect(
-      new URL('/api/auth/signin', req.nextUrl),
-    );
+  const { pathname } = req.nextUrl;
+  const isAdminRoute = pathname.startsWith('/admin');
+  const isLoginPage = pathname === '/admin/login';
+  const isAdmin = req.auth?.user?.role === 'ADMIN';
+
+  if (isAdminRoute && !isLoginPage && !isAdmin) {
+    const loginUrl = new URL('/admin/login', req.nextUrl);
+    loginUrl.searchParams.set('callbackUrl', pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (isLoginPage && isAdmin) {
+    return NextResponse.redirect(new URL('/admin', req.nextUrl));
   }
 
   return NextResponse.next();

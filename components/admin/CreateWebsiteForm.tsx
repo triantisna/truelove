@@ -5,13 +5,14 @@ import { useMemo, useState } from 'react';
 
 import TemplatePicker from '@/components/admin/TemplatePicker';
 import PackagePicker from '@/components/admin/PackagePicker';
-import MusicPicker from '@/components/admin/MusicPicker';
+import MusicPicker, { type MusicOption } from '@/components/admin/MusicPicker';
 import MediaUploader, {
   type UploadedMedia,
 } from '@/components/admin/MediaUploader';
 
 import { getTemplateById } from '@/config/templates';
 import { packages } from '@/config/packages';
+import { isTemplateFieldAllowed } from '@/lib/package-permissions';
 
 import type { TemplateField } from '@/types/template';
 
@@ -23,18 +24,60 @@ type SaveState = {
 
 type ContentValue = string | UploadedMedia | UploadedMedia[] | null;
 
+function buildInitialContent(templateId: string): Record<string, ContentValue> {
+  const fields = getTemplateById(templateId)?.schema.fields ?? [];
+  const initial: Record<string, ContentValue> = {};
+
+  for (const field of fields) {
+    if (field.type === 'media') {
+      initial[field.key] = field.multiple === true ? [] : null;
+    } else {
+      initial[field.key] = '';
+    }
+  }
+
+  return initial;
+}
+
+function getStringValue(
+  content: Record<string, ContentValue>,
+  key: string,
+): string {
+  const value = content[key];
+  return typeof value === 'string' ? value : '';
+}
+
+function resolveEventDate(
+  content: Record<string, ContentValue>,
+  fields: TemplateField[],
+): string | null {
+  const explicitDate = getStringValue(content, 'eventDate').trim();
+  if (explicitDate) {
+    return explicitDate;
+  }
+
+  const dateField = fields.find((field) => field.type === 'date');
+  if (dateField) {
+    const value = getStringValue(content, dateField.key).trim();
+    if (value) {
+      return value;
+    }
+  }
+
+  return null;
+}
+
 export default function CreateWebsiteForm({
   databaseReady,
 }: {
   databaseReady: boolean;
 }) {
   const [templateId, setTemplateId] = useState('love-letter-01');
-
   const [packageId, setPackageId] = useState('paket-murah');
-
   const [slug, setSlug] = useState('for-melvina');
 
-  const [content, setContent] = useState<Record<string, ContentValue>>({
+  const [content, setContent] = useState<Record<string, ContentValue>>(() => ({
+    ...buildInitialContent('love-letter-01'),
     senderName: 'Arzaniel',
     receiverName: 'Melvina',
     heroTitle: 'A little thing for you',
@@ -46,9 +89,10 @@ export default function CreateWebsiteForm({
     gallery: [],
     closingImage: null,
     backgroundMusic: '',
-  });
+  }));
 
   const [saving, setSaving] = useState(false);
+  const [selectedMusic, setSelectedMusic] = useState<MusicOption | null>(null);
 
   const [saveState, setSaveState] = useState<SaveState>({
     type: 'idle',
@@ -64,6 +108,14 @@ export default function CreateWebsiteForm({
 
   const fields = template?.schema.fields ?? [];
 
+  function handleTemplateChange(nextTemplateId: string) {
+    if (nextTemplateId === templateId) return;
+    setTemplateId(nextTemplateId);
+    setContent(buildInitialContent(nextTemplateId));
+    setSelectedMusic(null);
+    setSaveState({ type: 'idle', message: '' });
+  }
+
   function updateContent(key: string, value: ContentValue) {
     setContent((current) => ({
       ...current,
@@ -72,15 +124,7 @@ export default function CreateWebsiteForm({
   }
 
   function isFieldAllowed(field: TemplateField) {
-    if (field.type === 'textarea' && field.key === 'mainMessage') {
-      return selectedPackage?.allowText ?? false;
-    }
-
-    if (field.type === 'music' || field.key === 'backgroundMusic') {
-      return selectedPackage?.allowMusic ?? false;
-    }
-
-    return true;
+    return isTemplateFieldAllowed(field, selectedPackage);
   }
 
   function renderField(field: TemplateField) {
@@ -116,9 +160,9 @@ export default function CreateWebsiteForm({
       );
     }
 
-    if (field.type === 'textarea') {
-      const value = typeof rawValue === 'string' ? rawValue : '';
+    const value = typeof rawValue === 'string' ? rawValue : '';
 
+    if (field.type === 'textarea') {
       return (
         <label key={field.key} className="full">
           {field.label}
@@ -138,7 +182,24 @@ export default function CreateWebsiteForm({
       );
     }
 
-    const value = typeof rawValue === 'string' ? rawValue : '';
+    if (field.type === 'date') {
+      return (
+        <label key={field.key}>
+          {field.label}
+
+          {field.required ? ' *' : ''}
+
+          <input
+            type="date"
+            value={value}
+            required={field.required === true}
+            onChange={(event) => updateContent(field.key, event.target.value)}
+          />
+
+          {field.description ? <small>{field.description}</small> : null}
+        </label>
+      );
+    }
 
     if (field.type === 'music') {
       return (
@@ -147,6 +208,7 @@ export default function CreateWebsiteForm({
           {field.required ? ' *' : ''}
           <MusicPicker
             onChange={(eventValue) => updateContent(field.key, eventValue)}
+            onSelectMusic={setSelectedMusic}
             required={field.required === true}
             value={value}
           />
@@ -193,6 +255,13 @@ export default function CreateWebsiteForm({
     });
 
     try {
+      const eventDate = resolveEventDate(content, fields);
+      const allowMusic = selectedPackage?.allowMusic ?? false;
+      const musicId = allowMusic
+        ? getStringValue(content, 'backgroundMusic') || null
+        : null;
+      const musicUrl = allowMusic ? (selectedMusic?.url ?? '') : '';
+
       const response = await fetch('/api/websites', {
         method: 'POST',
 
@@ -204,37 +273,17 @@ export default function CreateWebsiteForm({
           slug,
           templateId,
           packageId,
-
-          senderName:
-            typeof content.senderName === 'string' ? content.senderName : '',
-
-          receiverName:
-            typeof content.receiverName === 'string'
-              ? content.receiverName
-              : '',
-
-          title: typeof content.heroTitle === 'string' ? content.heroTitle : '',
-
+          senderName: getStringValue(content, 'senderName'),
+          receiverName: getStringValue(content, 'receiverName'),
+          title: getStringValue(content, 'heroTitle'),
           message: selectedPackage?.allowText
-            ? typeof content.mainMessage === 'string'
-              ? content.mainMessage
-              : ''
+            ? getStringValue(content, 'mainMessage')
             : '',
-
-          eventDate: null,
-
-          musicId: selectedPackage?.allowMusic
-            ? typeof content.backgroundMusic === 'string'
-              ? content.backgroundMusic
-              : ''
-            : '',
-
-          musicUrl: '',
-
+          eventDate,
+          musicId,
+          musicUrl,
           theme: 'romantic',
-
           content,
-
           status,
         }),
       });
@@ -267,17 +316,11 @@ export default function CreateWebsiteForm({
     }
   }
 
-  const senderName =
-    typeof content.senderName === 'string' ? content.senderName : '';
-
-  const receiverName =
-    typeof content.receiverName === 'string' ? content.receiverName : '';
-
+  const senderName = getStringValue(content, 'senderName');
+  const receiverName = getStringValue(content, 'receiverName');
   const heroTitle =
-    typeof content.heroTitle === 'string' ? content.heroTitle : '';
-
-  const mainMessage =
-    typeof content.mainMessage === 'string' ? content.mainMessage : '';
+    getStringValue(content, 'heroTitle') || template?.name || '';
+  const mainMessage = getStringValue(content, 'mainMessage');
 
   return (
     <div className="builder-layout">
@@ -292,7 +335,7 @@ export default function CreateWebsiteForm({
           </div>
         </div>
 
-        <TemplatePicker value={templateId} onChange={setTemplateId} />
+        <TemplatePicker value={templateId} onChange={handleTemplateChange} />
 
         <div className="step-block">
           <span className="step-number">02</span>
@@ -446,6 +489,29 @@ export default function CreateWebsiteForm({
             </p>
 
             <strong>— {senderName || 'Someone'}</strong>
+
+            {selectedPackage?.allowMusic && selectedMusic?.url ? (
+              <div
+                style={{
+                  marginTop: '14px',
+                  width: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                  alignItems: 'center',
+                }}
+              >
+                <small style={{ opacity: 0.8 }}>
+                  🎵 {selectedMusic.title}
+                </small>
+                <audio
+                  controls
+                  preload="none"
+                  src={selectedMusic.url}
+                  style={{ width: '100%', maxWidth: '220px', height: '32px' }}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
 

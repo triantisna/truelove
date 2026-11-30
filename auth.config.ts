@@ -1,38 +1,35 @@
-import type { NextAuthConfig } from 'next-auth';
-import Credentials from 'next-auth/providers/credentials';
+import type { DefaultSession, NextAuthConfig } from 'next-auth';
 
+declare module 'next-auth' {
+  interface User {
+    role?: string;
+  }
+
+  interface Session {
+    user: {
+      role?: string;
+    } & DefaultSession['user'];
+  }
+}
+
+declare module '@auth/core/jwt' {
+  interface JWT {
+    role?: string;
+  }
+}
+
+/**
+ * Edge-compatible NextAuth config shared with middleware.ts.
+ * Database-backed Credentials provider is registered in auth.ts (Node.js runtime).
+ */
 export const authConfig = {
   pages: {
     signIn: '/admin/login',
   },
-  providers: [
-    Credentials({
-      credentials: {
-        email: { label: 'Email', type: 'email' },
-        password: { label: 'Password', type: 'password' },
-      },
-      async authorize(credentials) {
-        const email = credentials?.email;
-        const password = credentials?.password;
-
-        if (
-          typeof email !== 'string' ||
-          typeof password !== 'string' ||
-          email !== process.env.ADMIN_EMAIL ||
-          password !== process.env.ADMIN_PASSWORD
-        ) {
-          return null;
-        }
-
-        return {
-          id: 'admin',
-          name: 'Admin',
-          email,
-          role: 'ADMIN',
-        };
-      },
-    }),
-  ],
+  session: {
+    strategy: 'jwt',
+  },
+  providers: [],
   callbacks: {
     jwt({ token, user }) {
       if (user) {
@@ -42,7 +39,11 @@ export const authConfig = {
       return token;
     },
     session({ session, token }) {
-      session.user.role = token.role;
+      if (session.user) {
+        session.user.role =
+          typeof token.role === 'string' ? token.role : undefined;
+      }
+
       return session;
     },
   },

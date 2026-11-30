@@ -4,12 +4,13 @@ import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import TemplatePicker from '@/components/admin/TemplatePicker';
 import PackagePicker from '@/components/admin/PackagePicker';
-import MusicPicker from '@/components/admin/MusicPicker';
+import MusicPicker, { type MusicOption } from '@/components/admin/MusicPicker';
 import MediaUploader, {
   type UploadedMedia,
 } from '@/components/admin/MediaUploader';
 import { getTemplateById } from '@/config/templates';
 import { packages } from '@/config/packages';
+import { isTemplateFieldAllowed } from '@/lib/package-permissions';
 import type { TemplateField } from '@/types/template';
 import type { WebsiteRecord } from '@/types/website';
 
@@ -25,22 +26,95 @@ type Props = {
   website: WebsiteRecord;
 };
 
+function getStringValue(
+  content: Record<string, ContentValue>,
+  key: string,
+): string {
+  const value = content[key];
+  return typeof value === 'string' ? value : '';
+}
+
+function buildInitialEditContent(
+  website: WebsiteRecord,
+): Record<string, ContentValue> {
+  const existing = (website.content ?? {}) as Record<string, ContentValue>;
+
+  const senderName =
+    typeof existing.senderName === 'string' && existing.senderName
+      ? existing.senderName
+      : website.senderName;
+
+  const receiverName =
+    typeof existing.receiverName === 'string' && existing.receiverName
+      ? existing.receiverName
+      : website.receiverName;
+
+  const heroTitle =
+    typeof existing.heroTitle === 'string' && existing.heroTitle
+      ? existing.heroTitle
+      : website.title;
+
+  const mainMessage =
+    typeof existing.mainMessage === 'string' && existing.mainMessage
+      ? existing.mainMessage
+      : website.message;
+
+  const eventDate =
+    typeof existing.eventDate === 'string' && existing.eventDate
+      ? existing.eventDate
+      : (website.eventDate ?? '');
+
+  const backgroundMusic =
+    website.musicId ||
+    (typeof existing.backgroundMusic === 'string'
+      ? existing.backgroundMusic
+      : '');
+
+  return {
+    ...existing,
+    senderName,
+    receiverName,
+    heroTitle,
+    mainMessage,
+    eventDate,
+    backgroundMusic,
+  };
+}
+
+function resolveEventDate(
+  content: Record<string, ContentValue>,
+  fields: TemplateField[],
+): string | null {
+  const dateField = fields.find((field) => field.type === 'date');
+  if (dateField) {
+    const value = getStringValue(content, dateField.key).trim();
+    if (value) {
+      return value;
+    }
+  }
+
+  const explicitDate = getStringValue(content, 'eventDate').trim();
+  return explicitDate || null;
+}
+
 export default function EditWebsiteForm({ website }: Props) {
   const [templateId, setTemplateId] = useState(website.templateId);
   const [packageId, setPackageId] = useState(website.packageId);
   const [slug, setSlug] = useState(website.slug);
-  const [content, setContent] = useState<Record<string, ContentValue>>({
-    sender_name: website.senderName,
-    receiver_name: website.receiverName,
-    title: website.title,
-    message: website.message,
-    event_date: website.eventDate ?? '',
-    music: '',
-
-    ...(website.content as Record<string, ContentValue>),
-  });
+  const [content, setContent] = useState<Record<string, ContentValue>>(() =>
+    buildInitialEditContent(website),
+  );
 
   const [saving, setSaving] = useState(false);
+  const [selectedMusic, setSelectedMusic] = useState<MusicOption | null>(() => {
+    const initialUrl = website.music?.url || website.musicUrl || '';
+    if (!initialUrl) return null;
+    return {
+      id: website.musicId ?? '',
+      title: 'Lagu terpilih',
+      url: initialUrl,
+    };
+  });
 
   const [saveState, setSaveState] = useState<SaveState>({
     type: 'idle',
@@ -70,15 +144,7 @@ export default function EditWebsiteForm({ website }: Props) {
   }
 
   function isFieldAllowed(field: TemplateField) {
-    if (field.key === 'message') {
-      return selectedPackage?.allowText ?? false;
-    }
-
-    if (field.key === 'music') {
-      return selectedPackage?.allowMusic ?? false;
-    }
-
-    return true;
+    return isTemplateFieldAllowed(field, selectedPackage);
   }
 
   function renderField(field: TemplateField) {
@@ -130,6 +196,8 @@ export default function EditWebsiteForm({ website }: Props) {
             required={field.required === true}
             onChange={(event) => updateContent(field.key, event.target.value)}
           />
+
+          {field.description ? <small>{field.description}</small> : null}
         </label>
       );
     }
@@ -147,6 +215,8 @@ export default function EditWebsiteForm({ website }: Props) {
             required={field.required === true}
             onChange={(event) => updateContent(field.key, event.target.value)}
           />
+
+          {field.description ? <small>{field.description}</small> : null}
         </label>
       );
     }
@@ -158,6 +228,7 @@ export default function EditWebsiteForm({ website }: Props) {
           {field.required ? ' *' : ''}
           <MusicPicker
             onChange={(eventValue) => updateContent(field.key, eventValue)}
+            onSelectMusic={setSelectedMusic}
             required={field.required === true}
             value={value}
           />
@@ -194,6 +265,13 @@ export default function EditWebsiteForm({ website }: Props) {
     });
 
     try {
+      const eventDate = resolveEventDate(content, fields);
+      const allowMusic = selectedPackage?.allowMusic ?? false;
+      const musicId = allowMusic
+        ? getStringValue(content, 'backgroundMusic') || null
+        : null;
+      const musicUrl = allowMusic ? (selectedMusic?.url ?? '') : '';
+
       const response = await fetch(`/api/websites/${website.id}`, {
         method: 'PATCH',
 
@@ -203,31 +281,19 @@ export default function EditWebsiteForm({ website }: Props) {
 
         body: JSON.stringify({
           slug,
-
           templateId,
-
           packageId,
-
-          senderName: content.sender_name ?? '',
-
-          receiverName: content.receiver_name ?? '',
-
-          title: content.title ?? '',
-
-          message: selectedPackage?.allowText ? (content.message ?? '') : '',
-
-          eventDate: content.event_date || null,
-
-          musicId: selectedPackage?.allowMusic
-            ? (content.backgroundMusic ?? '')
+          senderName: getStringValue(content, 'senderName'),
+          receiverName: getStringValue(content, 'receiverName'),
+          title: getStringValue(content, 'heroTitle'),
+          message: selectedPackage?.allowText
+            ? getStringValue(content, 'mainMessage')
             : '',
-
-          musicUrl: '',
-
+          eventDate,
+          musicId,
+          musicUrl,
           theme: 'romantic',
-
           content,
-
           status,
         }),
       });
@@ -292,10 +358,11 @@ export default function EditWebsiteForm({ website }: Props) {
     }
   }
 
-  const senderName = String(content.sender_name ?? '');
-  const receiverName = String(content.receiver_name ?? '');
-  const title = String(content.title ?? '');
-  const message = String(content.message ?? '');
+  const senderName = getStringValue(content, 'senderName');
+  const receiverName = getStringValue(content, 'receiverName');
+  const heroTitle =
+    getStringValue(content, 'heroTitle') || template?.name || '';
+  const mainMessage = getStringValue(content, 'mainMessage');
 
   return (
     <div className="builder-layout">
@@ -437,7 +504,7 @@ export default function EditWebsiteForm({ website }: Props) {
             </motion.small>
 
             <motion.h3
-              key={title}
+              key={heroTitle}
               initial={{
                 opacity: 0,
                 y: 8,
@@ -447,16 +514,39 @@ export default function EditWebsiteForm({ website }: Props) {
                 y: 0,
               }}
             >
-              {title || 'Your title'}
+              {heroTitle || 'Your title'}
             </motion.h3>
 
             <p>
               {selectedPackage?.allowText
-                ? message
+                ? mainMessage || 'Your message will appear here.'
                 : 'Text customization is not included in this package.'}
             </p>
 
             <strong>— {senderName || 'Someone'}</strong>
+
+            {selectedPackage?.allowMusic && selectedMusic?.url ? (
+              <div
+                style={{
+                  marginTop: '14px',
+                  width: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                  alignItems: 'center',
+                }}
+              >
+                <small style={{ opacity: 0.8 }}>
+                  🎵 {selectedMusic.title}
+                </small>
+                <audio
+                  controls
+                  preload="none"
+                  src={selectedMusic.url}
+                  style={{ width: '100%', maxWidth: '220px', height: '32px' }}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
 

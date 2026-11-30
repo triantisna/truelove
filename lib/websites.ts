@@ -1,4 +1,6 @@
 import { prisma } from '@/lib/prisma';
+import { getTemplateById } from '@/config/templates';
+import { enforcePackagePermissions } from '@/lib/package-permissions';
 
 import {
   getWebsiteBySlug as getMockWebsiteBySlug,
@@ -33,15 +35,103 @@ function getStringContent(content: Record<string, any>, key: string): string {
   return typeof value === 'string' ? value : '';
 }
 
+function isValidAudioUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  return /^https?:\/\//i.test(trimmed) || trimmed.startsWith('/');
+}
+
+function rehydrateMediaIntoContent(
+  rawContent: Record<string, any>,
+  mediaRows: any[],
+  templateKey?: string,
+): Record<string, any> {
+  if (!mediaRows || mediaRows.length === 0) {
+    return rawContent;
+  }
+
+  const template = templateKey ? getTemplateById(templateKey) : undefined;
+  const multipleKeys = new Set(
+    (template?.schema.fields ?? [])
+      .filter((field) => field.type === 'media' && field.multiple === true)
+      .map((field) => field.key),
+  );
+
+  const grouped = new Map<
+    string,
+    Array<{
+      url: string;
+      publicId?: string;
+      resourceType: string;
+      caption?: string;
+      sortOrder: number;
+    }>
+  >();
+
+  const sortedMedia = [...mediaRows].sort(
+    (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0),
+  );
+
+  for (const item of sortedMedia) {
+    if (!item.fieldKey || !item.url) continue;
+    const list = grouped.get(item.fieldKey) ?? [];
+    list.push({
+      url: item.url,
+      ...(item.publicId ? { publicId: item.publicId } : {}),
+      resourceType:
+        typeof item.type === 'string' ? item.type.toLowerCase() : 'image',
+      ...(item.caption ? { caption: item.caption } : {}),
+      sortOrder: item.sortOrder ?? list.length,
+    });
+    grouped.set(item.fieldKey, list);
+  }
+
+  const hydrated = { ...rawContent };
+  for (const [fieldKey, items] of grouped.entries()) {
+    // Jangan timpa bila data legacy sudah menyimpan media langsung di content
+    if (hydrated[fieldKey] !== undefined && hydrated[fieldKey] !== null) {
+      continue;
+    }
+    const isMultiple = multipleKeys.has(fieldKey) || items.length > 1;
+    hydrated[fieldKey] = isMultiple ? items : items[0];
+  }
+
+  return hydrated;
+}
+
 function toWebsiteRecord(row: any): WebsiteRecord {
-  const content = (row.content ?? {}) as Record<string, any>;
+  const templateKey = row.template?.key ?? row.templateId;
+  const hydratedContent = rehydrateMediaIntoContent(
+    (row.content ?? {}) as Record<string, any>,
+    row.media ?? [],
+    templateKey,
+  );
+
+  const allowMusic = row.package ? row.package.allowMusic !== false : true;
+  const rawContentMusic =
+    getStringContent(hydratedContent, 'backgroundMusic') ||
+    getStringContent(hydratedContent, 'music');
+
+  const resolvedMusicUrl = allowMusic
+    ? (row.music?.url ??
+      (isValidAudioUrl(rawContentMusic) ? rawContentMusic.trim() : ''))
+    : '';
+
+  const content: Record<string, any> = {
+    ...hydratedContent,
+    ...(resolvedMusicUrl ||
+    hydratedContent.backgroundMusic !== undefined ||
+    !allowMusic
+      ? { backgroundMusic: resolvedMusicUrl }
+      : {}),
+  };
 
   return {
     id: row.id,
 
     slug: row.slug,
 
-    templateId: row.template?.key ?? row.templateId,
+    templateId: templateKey,
 
     packageId: row.package?.key ?? row.packageId,
 
@@ -73,16 +163,15 @@ function toWebsiteRecord(row: any): WebsiteRecord {
       content.event_date?.toString?.() ??
       undefined,
 
-    music: row.music
+    musicId: allowMusic ? (row.musicId ?? undefined) : undefined,
+
+    music: resolvedMusicUrl
       ? {
-          url: row.music.url,
+          url: resolvedMusicUrl,
         }
       : undefined,
 
-    musicUrl:
-      getStringContent(content, 'backgroundMusic') ||
-      getStringContent(content, 'music') ||
-      undefined,
+    musicUrl: resolvedMusicUrl,
 
     theme: getStringContent(content, 'theme') || 'romantic',
 
@@ -102,6 +191,7 @@ function toWebsiteRecord(row: any): WebsiteRecord {
       websiteId: media.websiteId,
       type: media.type.toLowerCase(),
       url: media.url,
+      publicId: media.publicId ?? undefined,
       caption: media.caption ?? undefined,
       sortOrder: media.sortOrder,
     })),
@@ -207,6 +297,8 @@ export async function listWebsites(): Promise<WebsiteRecord[]> {
 
       package: true,
 
+      music: true,
+
       media: {
         orderBy: {
           sortOrder: 'asc',
@@ -266,7 +358,10 @@ export async function websiteStats() {
   };
 }
 
-function buildWebsiteContent(input: WebsiteInput) {
+function buildWebsiteContent(
+  input: WebsiteInput,
+  resolvedMusicUrl: string,
+) {
   return {
     ...(input.content ?? {}),
 
@@ -312,7 +407,7 @@ function buildWebsiteContent(input: WebsiteInput) {
         }
       : {}),
 
-    backgroundMusic: input.content?.backgroundMusic ?? input.musicUrl ?? '',
+    backgroundMusic: resolvedMusicUrl,
 
     ...(input.eventDate
       ? {
@@ -322,6 +417,48 @@ function buildWebsiteContent(input: WebsiteInput) {
 
     theme: input.content?.theme ?? input.theme ?? 'romantic',
   };
+}
+
+async function resolveMusicSelection(
+  input: WebsiteInput,
+  allowMusic: boolean,
+): Promise<{ musicId: string | null; musicUrl: string }> {
+  if (!allowMusic || !prisma) {
+    return { musicId: null, musicUrl: '' };
+  }
+
+  const rawContentBg =
+    typeof input.content?.backgroundMusic === 'string'
+      ? input.content.backgroundMusic.trim()
+      : '';
+
+  const candidateMusicId =
+    input.musicId?.trim() ||
+    (rawContentBg && !isValidAudioUrl(rawContentBg) ? rawContentBg : '');
+
+  if (candidateMusicId) {
+    const musicRecord = await prisma.music.findUnique({
+      where: { id: candidateMusicId },
+      select: { id: true, url: true },
+    });
+
+    if (musicRecord) {
+      return {
+        musicId: musicRecord.id,
+        musicUrl: musicRecord.url,
+      };
+    }
+  }
+
+  if (isValidAudioUrl(rawContentBg)) {
+    return { musicId: null, musicUrl: rawContentBg };
+  }
+
+  if (isValidAudioUrl(input.musicUrl)) {
+    return { musicId: null, musicUrl: input.musicUrl.trim() };
+  }
+
+  return { musicId: null, musicUrl: '' };
 }
 
 type MediaContentValue = {
@@ -384,7 +521,7 @@ function extractMedia(content: Record<string, JsonValue>): {
       continue;
     }
 
-    // delete contentWithoutMedia[fieldKey];
+    delete contentWithoutMedia[fieldKey];
 
     values.forEach((item, index) => {
       media.push({
@@ -405,11 +542,13 @@ function extractMedia(content: Record<string, JsonValue>): {
 }
 
 export async function createWebsite(
-  input: WebsiteInput,
+  rawInput: WebsiteInput,
 ): Promise<WebsiteRecord> {
   if (!prisma) {
     throw new Error('DATABASE_NOT_CONFIGURED');
   }
+
+  const input = enforcePackagePermissions(rawInput);
 
   const [template, packageRecord] = await Promise.all([
     prisma.template.findUnique({
@@ -439,13 +578,21 @@ export async function createWebsite(
     published: 'PUBLISHED',
   } as const;
 
+  const resolvedMusic = await resolveMusicSelection(
+    input,
+    packageRecord.allowMusic,
+  );
+
   const { content: contentWithoutMedia, media } = extractMedia(
     input.content ?? {},
   );
-  const content = buildWebsiteContent({
-    ...input,
-    content: contentWithoutMedia,
-  });
+  const content = buildWebsiteContent(
+    {
+      ...input,
+      content: contentWithoutMedia,
+    },
+    resolvedMusic.musicUrl,
+  );
 
   const row = await prisma.website.create({
     data: {
@@ -455,7 +602,7 @@ export async function createWebsite(
 
       packageId: packageRecord.id,
 
-      musicId: input.musicId || null,
+      musicId: resolvedMusic.musicId,
 
       content: content as Prisma.InputJsonValue,
 
@@ -486,7 +633,11 @@ export async function createWebsite(
 
       music: true,
 
-      media: true,
+      media: {
+        orderBy: {
+          sortOrder: 'asc',
+        },
+      },
     },
   });
 
@@ -495,11 +646,13 @@ export async function createWebsite(
 
 export async function updateWebsite(
   id: string,
-  input: WebsiteInput,
+  rawInput: WebsiteInput,
 ): Promise<WebsiteRecord> {
   if (!prisma) {
     throw new Error('DATABASE_NOT_CONFIGURED');
   }
+
+  const input = enforcePackagePermissions(rawInput);
 
   const existing = await prisma.website.findUnique({
     where: { id },
@@ -533,16 +686,23 @@ export async function updateWebsite(
     published: 'PUBLISHED',
   } as const;
 
-  // 👇 INI YANG KETINGGALAN! Kita ekstrak medianya dulu seperti di fungsi create
+  const resolvedMusic = await resolveMusicSelection(
+    input,
+    packageRecord.allowMusic,
+  );
+
   const { content: contentWithoutMedia, media } = extractMedia(
     input.content ?? {},
   );
 
   // Lalu gabungkan sisa contentnya
-  const content = buildWebsiteContent({
-    ...input,
-    content: contentWithoutMedia,
-  });
+  const content = buildWebsiteContent(
+    {
+      ...input,
+      content: contentWithoutMedia,
+    },
+    resolvedMusic.musicUrl,
+  );
 
   const shouldPublish = input.status === 'published';
 
@@ -553,7 +713,7 @@ export async function updateWebsite(
       slug: input.slug,
       templateId: template.id,
       packageId: packageRecord.id,
-      musicId: input.musicId || null,
+      musicId: resolvedMusic.musicId,
       content: content as Prisma.InputJsonValue,
       status: statusMap[input.status],
       publishedAt: shouldPublish ? (existing.publishedAt ?? new Date()) : null,

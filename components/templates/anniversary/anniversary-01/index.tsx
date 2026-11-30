@@ -92,21 +92,23 @@ export default function Anniversary01({ website }: { website: WebsiteRecord }) {
     return () => clearInterval(interval);
   }, [unlockDateStr]);
 
-  // --- COUNTDOWN GATE SCREEN ---
-  if (!hasEntered) {
-    return (
-      <main
-        style={{
-          minHeight: '100vh',
-          backgroundColor: '#050b14',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: '#fff',
-          textAlign: 'center',
-          padding: '20px',
-        }}
-      >
+  // --- COUNTDOWN GATE SCREEN & CINEMATIC EXPERIENCE ---
+  return (
+    <>
+      <FloatingMusicPlayer url={musicUrl} isOpened={hasEntered} />
+      {!hasEntered ? (
+        <main
+          style={{
+            minHeight: '100vh',
+            backgroundColor: '#050b14',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: '#fff',
+            textAlign: 'center',
+            padding: '20px',
+          }}
+        >
         <AnimatePresence mode="wait">
           {!timeReached ? (
             <motion.div
@@ -236,33 +238,28 @@ export default function Anniversary01({ website }: { website: WebsiteRecord }) {
           )}
         </AnimatePresence>
       </main>
-    );
-  }
-
-  // --- THE CINEMATIC EXPERIENCE ---
-  return (
-    <main
-      style={{
-        minHeight: '100vh',
-        backgroundColor: '#050b14',
-        color: '#f8fafc',
-        position: 'relative',
-        overflowX: 'hidden',
-        paddingBottom: '100px',
-      }}
-    >
-      {/* Background Ambient (Stars Effect) */}
-      <div
-        style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundImage:
-            'radial-gradient(circle at 50% 0%, #1e293b 0%, #050b14 70%)',
-          zIndex: 0,
-          opacity: 0.5,
-        }}
-      />
-      <FloatingMusicPlayer url={musicUrl} isOpened={true} />
+      ) : (
+        <main
+          style={{
+            minHeight: '100vh',
+            backgroundColor: '#050b14',
+            color: '#f8fafc',
+            position: 'relative',
+            overflowX: 'hidden',
+            paddingBottom: '100px',
+          }}
+        >
+          {/* Background Ambient (Stars Effect) */}
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundImage:
+                'radial-gradient(circle at 50% 0%, #1e293b 0%, #050b14 70%)',
+              zIndex: 0,
+              opacity: 0.5,
+            }}
+          />
 
       <div
         style={{
@@ -539,5 +536,7 @@ export default function Anniversary01({ website }: { website: WebsiteRecord }) {
         )}
       </div>
     </main>
+      )}
+    </>
   );
 }

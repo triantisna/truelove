@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server';
 
+import { requireAdmin } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
 import { uploadToCloudinary } from '@/lib/upload';
 
 export const runtime = 'nodejs';
 
 export async function GET() {
+  const authResult = await requireAdmin();
+  if (!authResult.ok) return authResult.response;
+
   try {
     if (!prisma) {
       return NextResponse.json(
@@ -26,6 +30,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const authResult = await requireAdmin();
+  if (!authResult.ok) return authResult.response;
+
   try {
     if (!prisma) {
       return NextResponse.json(

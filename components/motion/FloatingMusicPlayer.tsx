@@ -1,7 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+
+function normalizeAudioUrl(url?: string | null): string {
+  if (typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  return '';
+}
 
 export default function FloatingMusicPlayer({
   url,
@@ -10,42 +19,135 @@ export default function FloatingMusicPlayer({
   url?: string | null;
   isOpened: boolean;
 }) {
+  const validUrl = useMemo(() => normalizeAudioUrl(url), [url]);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const userPausedRef = useRef(false);
+  const pendingAutoplayRef = useRef(false);
+
   const [isPlaying, setIsPlaying] = useState(false);
 
-  // Otomatis Play saat kado dibuka (isOpened = true)
-  useEffect(() => {
-    if (isOpened && audioRef.current && !isPlaying) {
-      audioRef.current
-        .play()
-        .then(() => setIsPlaying(true))
-        .catch((err) => console.log('Autoplay dicegah browser:', err));
-    }
-  }, [isOpened]);
+  const attemptPlay = useCallback(async (fromUserGesture = false) => {
+    const audio = audioRef.current;
+    if (!audio || !validUrl) return false;
 
-  const toggleMusic = () => {
-    if (!audioRef.current) return;
-    if (isPlaying) {
-      audioRef.current.pause();
+    try {
+      await audio.play();
+      pendingAutoplayRef.current = false;
+      setIsPlaying(true);
+      return true;
+    } catch (err) {
+      setIsPlaying(false);
+
+      const errorName = err instanceof Error ? err.name : '';
+      if (!fromUserGesture && errorName === 'NotAllowedError') {
+        pendingAutoplayRef.current = true;
+      } else {
+        pendingAutoplayRef.current = false;
+        console.warn('[FloatingMusicPlayer] Gagal memutar audio:', err);
+      }
+
+      return false;
+    }
+  }, [validUrl]);
+
+  // Reset saat URL audio berubah & bersihkan saat unmount
+  useEffect(() => {
+    const audio = audioRef.current;
+    userPausedRef.current = false;
+    pendingAutoplayRef.current = false;
+    setIsPlaying(false);
+
+    if (audio && validUrl) {
+      audio.load();
+    }
+
+    return () => {
+      if (audio) {
+        audio.pause();
+      }
+    };
+  }, [validUrl]);
+
+  // Otomatis putar saat kado dibuka (isOpened = true)
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !validUrl) return;
+
+    if (isOpened && !userPausedRef.current && audio.paused) {
+      void attemptPlay(false);
+    }
+  }, [isOpened, validUrl, attemptPlay]);
+
+  // Fallback jika browser memblokir autoplay: putar pada interaksi pengguna pertama
+  useEffect(() => {
+    if (!isOpened || !validUrl) return;
+
+    const handleFirstInteraction = () => {
+      if (
+        !pendingAutoplayRef.current ||
+        userPausedRef.current ||
+        !audioRef.current?.paused
+      ) {
+        return;
+      }
+      void attemptPlay(true);
+    };
+
+    window.addEventListener('pointerdown', handleFirstInteraction, {
+      passive: true,
+    });
+    window.addEventListener('keydown', handleFirstInteraction, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstInteraction);
+      window.removeEventListener('keydown', handleFirstInteraction);
+    };
+  }, [isOpened, validUrl, attemptPlay]);
+
+  const toggleMusic = async () => {
+    const audio = audioRef.current;
+    if (!audio || !validUrl) return;
+
+    if (!audio.paused) {
+      userPausedRef.current = true;
+      pendingAutoplayRef.current = false;
+      audio.pause();
       setIsPlaying(false);
     } else {
-      audioRef.current.play();
-      setIsPlaying(true);
+      userPausedRef.current = false;
+      pendingAutoplayRef.current = false;
+      await attemptPlay(true);
     }
   };
 
-  if (!url) return null;
+  if (!validUrl) return null;
 
   return (
     <>
-      {/* Tape-nya (disembunyikan) */}
-      <audio ref={audioRef} src={url} loop />
+      <audio
+        ref={audioRef}
+        src={validUrl}
+        loop
+        preload="auto"
+        playsInline
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        onEnded={() => setIsPlaying(false)}
+        onError={() => {
+          pendingAutoplayRef.current = false;
+          setIsPlaying(false);
+        }}
+      />
 
-      {/* Tombol Play/Pause Melayang */}
       <AnimatePresence>
         {isOpened && (
           <motion.button
-            onClick={toggleMusic}
+            type="button"
+            onClick={() => void toggleMusic()}
+            aria-label={isPlaying ? 'Jeda musik latar' : 'Putar musik latar'}
+            aria-pressed={isPlaying}
             initial={{ opacity: 0, scale: 0 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0 }}
@@ -71,22 +173,22 @@ export default function FloatingMusicPlayer({
             }}
           >
             {isPlaying ? (
-              // Icon Pause
               <svg
                 width="22"
                 height="22"
                 fill="currentColor"
                 viewBox="0 0 24 24"
+                aria-hidden="true"
               >
                 <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
               </svg>
             ) : (
-              // Icon Play
               <svg
                 width="22"
                 height="22"
                 fill="currentColor"
                 viewBox="0 0 24 24"
+                aria-hidden="true"
               >
                 <path d="M8 5v14l11-7z" />
               </svg>

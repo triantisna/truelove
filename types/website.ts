@@ -11,6 +11,7 @@ export interface WebsiteRecord {
   title: string;
   message: string;
   eventDate?: string;
+  musicId?: string;
   music?: {
     url: string;
   };

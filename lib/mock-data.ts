@@ -18,7 +18,7 @@ export const mockWebsites: WebsiteRecord[] = [
   {
     id: "demo-002",
     slug: "our-demo-story",
-    templateId: "our-story-01",
+    templateId: "ourstory-01",
     packageId: "paket-effort",
     senderName: "A",
     receiverName: "B",

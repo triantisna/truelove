@@ -43,11 +43,12 @@ export async function databaseDiagnostics(): Promise<DatabaseDiagnostics> {
       counts: { templates, packages, websites }
     };
   } catch (error) {
+    console.error("[DB_HEALTH_ERROR]", error);
     return {
       configured: true,
       connected: false,
       seeded: false,
-      message: error instanceof Error ? error.message : "DATABASE_CONNECTION_FAILED",
+      message: "Database tidak dapat dihubungi.",
       counts: { templates: 0, packages: 0, websites: 0 }
     };
   }

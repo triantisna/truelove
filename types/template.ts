@@ -31,10 +31,12 @@ export type TemplateConfig = {
   description: string;
   previewImage: string;
   active: boolean;
+  tier?: 'standard' | 'premium';
 };
 
 export type TemplateDefinition = TemplateConfig & {
   schema: TemplateSchema;
+  mockData?: Record<string, unknown>;
 };
 
 /**

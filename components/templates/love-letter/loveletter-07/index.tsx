@@ -243,7 +243,9 @@ export default function LoveLetter07({ website }: { website: WebsiteRecord }) {
   const galleryOffset = mainSrc ? 1 : 0;
 
   const musicUrl =
-    getMediaUrl(content, 'backgroundMusic') || getString(w, 'musicUrl');
+    website.music?.url ||
+    website.musicUrl ||
+    getMediaUrl(content, 'backgroundMusic');
 
   /* ---------- state ---------- */
   const [phase, setPhase] = useState<'closed' | 'opening' | 'open'>('closed');

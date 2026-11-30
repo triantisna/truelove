@@ -9,6 +9,7 @@ import GlowOrbs from '@/components/motion/GlowOrbs';
 import { categories } from '@/config/categories';
 import { packages } from '@/config/packages';
 import { templates } from '@/config/templates';
+import { env } from '@/lib/env';
 import type { OccasionSlug } from '@/types/template';
 
 const money = new Intl.NumberFormat('id-ID');
@@ -100,7 +101,7 @@ export default function HomePage() {
   // Kalkulasi Harga Dinamis
   const selectedPackage = packages.find((item) => item.id === packageId);
   const basePrice = selectedPackage ? Number(selectedPackage.price) : 0;
-  const isPremiumTemplate = (selectedTemplateObj as any)?.tier === 'premium';
+  const isPremiumTemplate = selectedTemplateObj?.tier === 'premium';
   const premiumFee = isPremiumTemplate ? 20000 : 0;
   const totalPrice = basePrice + premiumFee;
 
@@ -146,7 +147,7 @@ export default function HomePage() {
         customerWhatsapp: whatsapp,
         occasion: selectedOccasion.name,
         packageId: selectedPackage.id,
-        price: totalPrice, // Mengirim total harga yang sudah ditambahkan biaya premium
+        templateId: selectedTemplate || undefined,
       };
 
       const response = await fetch('/api/orders', {
@@ -163,9 +164,17 @@ export default function HomePage() {
 
       const whatsappText = `Halo admin Truelove! Saya ${name}, mau pesan paket *${selectedPackage.name}* untuk acara *${selectedOccasion.name}*${templateText}.\n\nTotal Tagihan: *Rp${money.format(totalPrice)}*.\nMohon info pembayarannya ya.`;
 
+      if (!env.whatsappNumber) {
+        setOrderError(
+          'Pesanan tersimpan, tetapi nomor WhatsApp admin belum dikonfigurasi.',
+        );
+        return;
+      }
+
       window.open(
-        `https://wa.me/6287804835801?text=${encodeURIComponent(whatsappText)}`,
+        `https://wa.me/${env.whatsappNumber}?text=${encodeURIComponent(whatsappText)}`,
         '_blank',
+        'noopener,noreferrer',
       );
     } catch {
       setOrderError('Pesanan gagal dibuat. Silakan coba lagi.');
@@ -404,7 +413,7 @@ export default function HomePage() {
               >
                 <option value="">-- Pilih Nanti / Konsultasi Dulu --</option>
                 {availableTemplates.map((t) => {
-                  const isPremium = (t as any).tier === 'premium';
+                  const isPremium = t.tier === 'premium';
                   return (
                     <option key={t.id} value={t.id}>
                       {t.name} {isPremium ? '✨ (+20rb)' : ''}

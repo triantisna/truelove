@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import type { OrderStatus, PaymentStatus } from '@/generated/prisma/enums';
+import { requireAdmin } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
 
 type OrderStatusUpdate = {
@@ -33,15 +34,24 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const authResult = await requireAdmin();
+  if (!authResult.ok) return authResult.response;
+
   try {
     if (!prisma) {
-      throw new Error('DATABASE_NOT_CONFIGURED');
+      return NextResponse.json(
+        { error: 'DATABASE_NOT_CONFIGURED' },
+        { status: 503 },
+      );
     }
 
     const { id } = await params;
     const payload: unknown = await request.json();
-    if (typeof payload !== 'object' || payload === null) {
-      throw new Error('INVALID_ORDER_PAYLOAD');
+    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+      return NextResponse.json(
+        { error: 'INVALID_ORDER_PAYLOAD' },
+        { status: 400 },
+      );
     }
 
     const input = payload as Record<string, unknown>;
@@ -49,16 +59,29 @@ export async function PATCH(
 
     if (input.paymentStatus !== undefined) {
       if (!isPaymentStatus(input.paymentStatus)) {
-        throw new Error('INVALID_PAYMENT_STATUS');
+        return NextResponse.json(
+          { error: 'INVALID_PAYMENT_STATUS' },
+          { status: 400 },
+        );
       }
       data.paymentStatus = input.paymentStatus;
     }
 
     if (input.orderStatus !== undefined) {
       if (!isOrderStatus(input.orderStatus)) {
-        throw new Error('INVALID_ORDER_STATUS');
+        return NextResponse.json(
+          { error: 'INVALID_ORDER_STATUS' },
+          { status: 400 },
+        );
       }
       data.orderStatus = input.orderStatus;
+    }
+
+    if (Object.keys(data).length === 0) {
+      return NextResponse.json(
+        { error: 'NO_UPDATE_FIELDS' },
+        { status: 400 },
+      );
     }
 
     const order = await prisma.order.update({
@@ -68,11 +91,22 @@ export async function PATCH(
 
     return NextResponse.json(order);
   } catch (error) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 });
+    }
+
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code?: unknown }).code === 'P2025'
+    ) {
+      return NextResponse.json({ error: 'ORDER_NOT_FOUND' }, { status: 404 });
+    }
+
     console.error('[PRISMA_ORDER_UPDATE_ERROR]', error);
     return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : 'ORDER_UPDATE_FAILED',
-      },
+      { error: 'ORDER_UPDATE_FAILED' },
       { status: 500 },
     );
   }

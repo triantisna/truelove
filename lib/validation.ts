@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import { getTemplateById } from '@/config/templates';
+import {
+  getPackageById,
+  isTemplateFieldAllowed,
+} from '@/lib/package-permissions';
+import type { PackageDefinition } from '@/types/package';
 
 /**
  * JSON value accepted by the TRUELOVE dynamic content field.
@@ -18,7 +23,7 @@ const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
   ]),
 );
 
-// FIX 1: Terima format object baru ATAU string URL lama agar data lama tidak error
+// Terima format object baru ATAU string URL lama agar data lama tidak error
 const mediaContentSchema = z.union([
   z.object({
     url: z.string().url(),
@@ -33,6 +38,7 @@ const mediaContentSchema = z.union([
 function buildTemplateContentSchema(
   templateId: string,
   status: string,
+  pkg: PackageDefinition,
 ): z.ZodType {
   const template = getTemplateById(templateId);
 
@@ -43,8 +49,8 @@ function buildTemplateContentSchema(
   const shape: Record<string, z.ZodType> = {};
 
   for (const field of template.schema.fields) {
-    // FIX 2: Music sekarang divalidasi sebagai string biasa (karena isinya ID).
-    // FIX 3: Semua tipe media langsung dibuat nullable() & optional() agar bisa dikosongkan Admin.
+    const allowedByPackage = isTemplateFieldAllowed(field, pkg);
+
     let fieldSchema: z.ZodType =
       field.type === 'media'
         ? field.multiple
@@ -52,7 +58,7 @@ function buildTemplateContentSchema(
           : mediaContentSchema.nullable().optional()
         : z.string();
 
-    if (status === 'draft') {
+    if (!allowedByPackage || status === 'draft') {
       if (field.type !== 'media') {
         fieldSchema = fieldSchema.or(z.literal(''));
       }
@@ -81,10 +87,11 @@ function validateContentForTemplate(
   templateId: string,
   content: Record<string, JsonValue>,
   status: string,
+  pkg: PackageDefinition,
   context: z.RefinementCtx,
 ) {
   try {
-    buildTemplateContentSchema(templateId, status).parse(content);
+    buildTemplateContentSchema(templateId, status, pkg).parse(content);
   } catch (error) {
     if (error instanceof z.ZodError) {
       for (const issue of error.issues) {
@@ -116,7 +123,7 @@ export const websiteInputSchema = z
     packageId: z.string().min(1),
     senderName: z.string().min(1).max(80),
     receiverName: z.string().min(1).max(80),
-    title: z.string().min(1).max(140),
+    title: z.string().max(140).optional().default(''),
     message: z.string().max(5000).optional().default(''),
     eventDate: z.string().optional().nullable(),
     musicId: z.string().optional().nullable(),
@@ -135,10 +142,21 @@ export const websiteInputSchema = z
       return;
     }
 
+    const pkg = getPackageById(input.packageId);
+    if (!pkg) {
+      context.addIssue({
+        code: 'custom',
+        path: ['packageId'],
+        message: 'Package is not registered.',
+      });
+      return;
+    }
+
     validateContentForTemplate(
       input.templateId,
       input.content,
       input.status,
+      pkg,
       context,
     );
   });

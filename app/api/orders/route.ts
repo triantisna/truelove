@@ -1,67 +1,55 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 
+import { auth } from '@/auth';
+import { packages } from '@/config/packages';
+import { getTemplateById } from '@/config/templates';
+import type { PaymentStatus } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/prisma';
 
-type CreateOrderPayload = {
-  customerName: string;
-  customerWhatsapp: string;
-  occasion: string;
-  packageId: string;
-  price: number;
-  paymentStatus?: 'UNPAID' | 'PAID';
-  notes?: string | null;
-};
+const PREMIUM_TEMPLATE_FEE = 20_000;
 
-function isCreateOrderPayload(value: unknown): value is CreateOrderPayload {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-
-  const payload = value as Record<string, unknown>;
-
-  return (
-    typeof payload.customerName === 'string' &&
-    payload.customerName.trim().length > 0 &&
-    typeof payload.customerWhatsapp === 'string' &&
-    typeof payload.occasion === 'string' &&
-    payload.occasion.trim().length > 0 &&
-    typeof payload.packageId === 'string' &&
-    typeof payload.price === 'number' &&
-    Number.isFinite(payload.price) &&
-    (payload.paymentStatus === undefined ||
-      payload.paymentStatus === 'UNPAID' ||
-      payload.paymentStatus === 'PAID') &&
-    (payload.notes === undefined ||
-      payload.notes === null ||
-      typeof payload.notes === 'string')
-  );
-}
+const createOrderSchema = z.object({
+  customerName: z.string().trim().min(1).max(120),
+  customerWhatsapp: z.string().trim().min(6).max(30),
+  occasion: z.string().trim().min(1).max(80),
+  packageId: z.string().trim().min(1).max(80),
+  templateId: z.string().trim().max(80).optional().nullable(),
+  price: z.number().int().nonnegative().optional(),
+  paymentStatus: z.enum(['UNPAID', 'PAID']).optional(),
+  notes: z.string().trim().max(1000).optional().nullable(),
+});
 
 export async function POST(request: Request) {
   try {
     if (!prisma) {
       return NextResponse.json(
         { error: 'DATABASE_NOT_CONFIGURED' },
-        { status: 500 },
+        { status: 503 },
       );
     }
 
-    const payload: unknown = await request.json();
+    const rawBody: unknown = await request.json();
+    const parsed = createOrderSchema.safeParse(rawBody);
 
-    if (!isCreateOrderPayload(payload)) {
+    if (!parsed.success) {
       return NextResponse.json(
         { error: 'INVALID_ORDER_PAYLOAD' },
         { status: 400 },
       );
     }
 
+    const input = parsed.data;
+
     const packageRecord = await prisma.package.findFirst({
       where: {
-        OR: [{ id: payload.packageId }, { key: payload.packageId }],
+        OR: [{ id: input.packageId }, { key: input.packageId }],
         active: true,
       },
       select: {
         id: true,
+        key: true,
+        price: true,
       },
     });
 
@@ -69,27 +57,73 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'PACKAGE_NOT_FOUND' }, { status: 400 });
     }
 
+    const staticPackage = packages.find((pkg) => pkg.id === packageRecord.key);
+    const basePrice = staticPackage ? staticPackage.price : packageRecord.price;
+
+    let resolvedTemplateId: string | null = null;
+    let premiumFee = 0;
+
+    if (input.templateId) {
+      const templateRecord = await prisma.template.findFirst({
+        where: {
+          OR: [{ id: input.templateId }, { key: input.templateId }],
+        },
+        select: {
+          id: true,
+          key: true,
+        },
+      });
+
+      if (!templateRecord) {
+        return NextResponse.json(
+          { error: 'TEMPLATE_NOT_FOUND' },
+          { status: 400 },
+        );
+      }
+
+      resolvedTemplateId = templateRecord.id;
+
+      const templateConfig = getTemplateById(templateRecord.key);
+      if (templateConfig?.tier === 'premium') {
+        premiumFee = PREMIUM_TEMPLATE_FEE;
+      }
+    }
+
+    const serverCalculatedPrice = basePrice + premiumFee;
+
+    // Hanya admin terautentikasi (ManualOrderForm) yang boleh mengatur status PAID / harga manual.
+    // Order publik dari landing page selalu menggunakan kalkulasi harga server & status UNPAID.
+    const session = await auth();
+    const isAdmin = session?.user?.role === 'ADMIN';
+
+    const finalPrice =
+      isAdmin && typeof input.price === 'number'
+        ? input.price
+        : serverCalculatedPrice;
+
+    const finalPaymentStatus: PaymentStatus =
+      isAdmin && input.paymentStatus ? input.paymentStatus : 'UNPAID';
+
     const order = await prisma.order.create({
       data: {
-        customerName: payload.customerName.trim(),
-        customerWhatsapp: payload.customerWhatsapp.trim(),
-        occasion: payload.occasion.trim(),
+        customerName: input.customerName,
+        customerWhatsapp: input.customerWhatsapp,
+        occasion: input.occasion,
+        templateId: resolvedTemplateId,
         packageId: packageRecord.id,
-        price: payload.price,
-        paymentStatus: payload.paymentStatus || 'UNPAID',
-        notes: payload.notes ?? null,
+        price: finalPrice,
+        paymentStatus: finalPaymentStatus,
+        notes: input.notes ?? null,
       },
     });
 
     return NextResponse.json({ order }, { status: 201 });
   } catch (error) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 });
+    }
+
     console.error('[PRISMA_ORDER_ERROR]', error);
-    return NextResponse.json(
-      {
-        error: 'ORDER_CREATE_FAILED',
-        details: error instanceof Error ? error.message : String(error),
-      },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: 'ORDER_CREATE_FAILED' }, { status: 500 });
   }
 }

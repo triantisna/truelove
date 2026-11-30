@@ -1,7 +1,17 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { getTemplateById } from '@/config/templates';
+import { env } from '@/lib/env';
 import { WebsiteRenderer } from '@/lib/website-renderer';
 import { getWebsiteBySlug } from '@/lib/websites';
+
+function resolveAbsoluteUrl(url: string, baseUrl: string): string {
+  if (/^https?:\/\//i.test(url)) {
+    return url;
+  }
+
+  return `${baseUrl}/${url.replace(/^\/+/, '')}`;
+}
 
 export async function generateMetadata({
   params,
@@ -18,6 +28,8 @@ export async function generateMetadata({
   }
 
   const content = (website.content as Record<string, any>) || {};
+  const template = getTemplateById(website.templateId);
+  const baseUrl = env.appUrl;
 
   // 1. Ambil Judul
   const title =
@@ -34,10 +46,9 @@ export async function generateMetadata({
     description = description.substring(0, 107) + '...';
   }
 
-  // 3. Ambil Gambar Thumbnail (Prioritas: heroImage > Gambar pertama di database > Default)
-  let imageUrl = 'https://truelove-kappa.vercel.app/default-og.jpg';
+  // 3. Ambil Gambar Thumbnail (Prioritas: heroImage > Media pertama > Template previewImage > Placeholder valid)
+  let imageUrl = '';
 
-  // 1️⃣ PRIORITAS UTAMA: Cari foto yang spesifik dari input heroImage
   if (
     typeof content.heroImage === 'string' &&
     content.heroImage.startsWith('http')
@@ -46,14 +57,21 @@ export async function generateMetadata({
   } else if (
     content.heroImage &&
     typeof content.heroImage === 'object' &&
+    typeof content.heroImage.url === 'string' &&
     content.heroImage.url
   ) {
     imageUrl = content.heroImage.url;
-  }
-  // 2️⃣ BACKUP: Kalau heroImage nggak ada (misal di template lain), baru comot foto pertama dari media
-  else if (website.media && website.media.length > 0) {
+  } else if (website.media && website.media.length > 0) {
     const imageMedia = website.media.find((m) => m.type === 'image');
-    if (imageMedia?.url) imageUrl = imageMedia.url;
+    if (imageMedia?.url) {
+      imageUrl = imageMedia.url;
+    }
+  }
+
+  if (!imageUrl) {
+    const fallbackPreview =
+      template?.previewImage || '/placeholders/love-letter-01.svg';
+    imageUrl = resolveAbsoluteUrl(fallbackPreview, baseUrl);
   }
 
   // Trik Cloudinary untuk kompresi Open Graph
@@ -64,8 +82,8 @@ export async function generateMetadata({
     );
   }
 
-  // Pastikan URL bersih dari double slash
-  const pageUrl = `https://truelove-kappa.vercel.app/${slug}`;
+  const normalizedSlug = slug.replace(/^\/+/, '');
+  const pageUrl = `${baseUrl}/${normalizedSlug}`;
 
   return {
     title,
@@ -91,8 +109,7 @@ export async function generateMetadata({
       description,
       images: [imageUrl],
     },
-    // 👇 Tambahan metadataBase sangat disarankan oleh Next.js untuk Vercel
-    metadataBase: new URL('https://truelove-kappa.vercel.app'),
+    metadataBase: new URL(baseUrl),
   };
 }
 

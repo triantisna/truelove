@@ -15,7 +15,7 @@ type SchemaField = {
 
 function getDemoPreview(
   field: SchemaField,
-  mockData: Record<string, any>,
+  mockData: Record<string, unknown>,
 ): string {
   const val = mockData?.[field.key];
 
@@ -63,14 +63,13 @@ export default function ExplorePage({
   }
 
   const activeTemplate = categoryTemplates[activeIndex];
-  const activeTier = (activeTemplate as any)?.tier || 'standard';
-  const activeMockData: Record<string, any> =
-    (activeTemplate as any)?.mockData || {};
+  const activeTier = activeTemplate?.tier || 'standard';
+  const activeMockData: Record<string, unknown> =
+    activeTemplate?.mockData || {};
   const orderHref = `/?occasion=${categorySlug}&template=${activeTemplate?.id}&tier=${activeTier}#order`;
 
   // Ambil daftar field dari schema.json template yang sedang aktif
-  const rawFields: SchemaField[] =
-    (activeTemplate as any)?.schema?.fields || [];
+  const rawFields: SchemaField[] = activeTemplate?.schema?.fields || [];
 
   const textFields = rawFields.filter((f) =>
     ['text', 'textarea', 'date', 'number'].includes(f.type),
@@ -454,7 +453,7 @@ export default function ExplorePage({
                   >
                     {template.name}
                   </span>
-                  {(template as any).tier === 'premium' && (
+                  {template.tier === 'premium' && (
                     <span className="premium-badge">PREMIUM</span>
                   )}
                 </div>

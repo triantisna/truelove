@@ -1,8 +1,13 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+
+import { requireAdmin } from '@/lib/admin-auth';
+import { enforcePackagePermissions } from '@/lib/package-permissions';
+import { prisma } from '@/lib/prisma';
 import { getWebsiteById, updateWebsite, deleteWebsite } from '@/lib/websites';
 import { websiteInputSchema } from '@/lib/validation';
 import { cloudinary, cloudinaryReady } from '@/lib/cloudinary';
-import { revalidatePath } from 'next/cache';
 
 type RouteContext = {
   params: Promise<{
@@ -11,122 +16,112 @@ type RouteContext = {
 };
 
 export async function GET(_: Request, context: RouteContext) {
+  const authResult = await requireAdmin();
+  if (!authResult.ok) return authResult.response;
+
   try {
     const { id } = await context.params;
     const website = await getWebsiteById(id);
 
     if (!website) {
       return NextResponse.json(
-        {
-          error: 'WEBSITE_NOT_FOUND',
-        },
-        {
-          status: 404,
-        },
+        { error: 'WEBSITE_NOT_FOUND' },
+        { status: 404 },
       );
     }
 
-    return NextResponse.json({
-      website,
-    });
+    return NextResponse.json({ website });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'UNKNOWN_ERROR';
 
     if (message === 'DATABASE_NOT_CONFIGURED') {
-      return NextResponse.json(
-        {
-          error: message,
-        },
-        {
-          status: 503,
-        },
-      );
+      return NextResponse.json({ error: message }, { status: 503 });
     }
 
+    console.error('[GET /api/websites/[id]] Error:', error);
     return NextResponse.json(
-      {
-        error: message,
-      },
-      {
-        status: 400,
-      },
+      { error: 'WEBSITE_FETCH_FAILED' },
+      { status: 500 },
     );
   }
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
+  const authResult = await requireAdmin();
+  if (!authResult.ok) return authResult.response;
+
   try {
     const { id } = await context.params;
     const payload = await request.json();
-    const input = websiteInputSchema.parse(payload);
+    const input = enforcePackagePermissions(websiteInputSchema.parse(payload));
+
+    const previous = prisma
+      ? await prisma.website.findUnique({
+          where: { id },
+          select: { slug: true },
+        })
+      : null;
+
     const website = await updateWebsite(id, input);
 
+    if (previous?.slug && previous.slug !== website.slug) {
+      revalidatePath(`/${previous.slug}`);
+    }
     if (website && website.slug) {
       revalidatePath(`/${website.slug}`);
     }
 
-    return NextResponse.json({
-      website,
-    });
+    return NextResponse.json({ website });
   } catch (error) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 });
+    }
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: 'INVALID_WEBSITE_PAYLOAD', issues: error.issues },
+        { status: 400 },
+      );
+    }
+
     const message = error instanceof Error ? error.message : 'UNKNOWN_ERROR';
 
     if (message === 'DATABASE_NOT_CONFIGURED') {
-      return NextResponse.json(
-        {
-          error: message,
-        },
-        {
-          status: 503,
-        },
-      );
+      return NextResponse.json({ error: message }, { status: 503 });
     }
 
     if (message === 'WEBSITE_NOT_FOUND') {
-      return NextResponse.json(
-        {
-          error: message,
-        },
-        {
-          status: 404,
-        },
-      );
+      return NextResponse.json({ error: message }, { status: 404 });
     }
 
     if (message === 'TEMPLATE_NOT_SEEDED' || message === 'PACKAGE_NOT_SEEDED') {
+      return NextResponse.json({ error: message }, { status: 409 });
+    }
+
+    if (
+      (typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        (error as { code?: unknown }).code === 'P2002') ||
+      message.includes('Unique constraint')
+    ) {
       return NextResponse.json(
-        {
-          error: message,
-        },
-        {
-          status: 409,
-        },
+        { error: 'SLUG_ALREADY_EXISTS' },
+        { status: 409 },
       );
     }
 
-    if (message.includes('Unique constraint')) {
-      return NextResponse.json(
-        {
-          error: 'SLUG_ALREADY_EXISTS',
-        },
-        {
-          status: 409,
-        },
-      );
-    }
-
+    console.error('[PATCH /api/websites/[id]] Error:', error);
     return NextResponse.json(
-      {
-        error: message,
-      },
-      {
-        status: 400,
-      },
+      { error: 'WEBSITE_UPDATE_FAILED' },
+      { status: 500 },
     );
   }
 }
 
 export async function DELETE(_: Request, context: RouteContext) {
+  const authResult = await requireAdmin();
+  if (!authResult.ok) return authResult.response;
+
   try {
     const { id } = await context.params;
     // 1. Dapatkan data website (termasuk media) sebelum dihapus
@@ -138,7 +133,6 @@ export async function DELETE(_: Request, context: RouteContext) {
 
     // 2. Bersihkan file fisik di Cloudinary (HANYA media, bukan musik)
     if (cloudinaryReady() && website.media && website.media.length > 0) {
-      // Kita pakai Promise.all biar ngehapusnya jalan paralel (lebih cepat)
       const deletePromises = website.media.map(async (mediaItem) => {
         if (mediaItem.publicId) {
           try {
@@ -157,12 +151,25 @@ export async function DELETE(_: Request, context: RouteContext) {
     // 3. Hapus data secara permanen dari Database
     await deleteWebsite(id);
 
+    if (website.slug) {
+      revalidatePath(`/${website.slug}`);
+    }
+
     return NextResponse.json({
       success: true,
       message: 'Website and media deleted successfully',
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'UNKNOWN_ERROR';
-    return NextResponse.json({ error: message }, { status: 400 });
+
+    if (message === 'DATABASE_NOT_CONFIGURED') {
+      return NextResponse.json({ error: message }, { status: 503 });
+    }
+
+    console.error('[DELETE /api/websites/[id]] Error:', error);
+    return NextResponse.json(
+      { error: 'WEBSITE_DELETE_FAILED' },
+      { status: 500 },
+    );
   }
 }
