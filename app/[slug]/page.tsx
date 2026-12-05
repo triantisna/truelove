@@ -19,6 +19,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+
+  if (!slug || slug.includes('.')) {
+    return {
+      title: 'Not Found | TRUELOVE',
+    };
+  }
+
   const website = await getWebsiteBySlug(slug);
 
   if (!website || website.status !== 'published') {
@@ -119,6 +126,11 @@ export default async function PublicGiftPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+
+  if (!slug || slug.includes('.')) {
+    notFound();
+  }
+
   const website = await getWebsiteBySlug(slug);
 
   if (!website || website.status !== 'published') {
