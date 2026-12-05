@@ -11,14 +11,18 @@ function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) return null;
 
+  const isProduction = process.env.NODE_ENV === 'production';
+
   // 1. Gunakan pool lama jika ada, atau buat baru (mencegah koneksi tabrakan)
+  // Batasi max: 1 di production serverless/edge agar tidak menghabiskan kuota DB pooler.
   const pool =
     globalForPrisma.pgPool ??
     new Pool({
       connectionString,
-      max: process.env.NODE_ENV === 'production' ? 1 : 5,
+      max: isProduction ? 1 : 5,
       connectionTimeoutMillis: 10_000,
-      idleTimeoutMillis: 30_000,
+      idleTimeoutMillis: isProduction ? 5_000 : 30_000,
+      allowExitOnIdle: true,
     });
 
   // 2. Simpan pool ke global object di mode Development
