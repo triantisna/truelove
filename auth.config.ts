@@ -23,6 +23,7 @@ declare module '@auth/core/jwt' {
  * Database-backed Credentials provider is registered in auth.ts (Node.js runtime).
  */
 export const authConfig = {
+  trustHost: true,
   pages: {
     signIn: '/admin/login',
   },
