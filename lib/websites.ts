@@ -661,33 +661,38 @@ export async function createWebsite(
   return toWebsiteRecord(row);
 }
 
-export async function updateWebsite(
+export async function updateWebsiteWithMeta(
   id: string,
   rawInput: WebsiteInput,
-): Promise<WebsiteRecord> {
+): Promise<{ website: WebsiteRecord; previousSlug: string | null }> {
   if (!prisma) {
     throw new Error('DATABASE_NOT_CONFIGURED');
   }
 
   const input = enforcePackagePermissions(rawInput);
 
-  const existing = await prisma.website.findUnique({
-    where: { id },
-  });
+  const [existing, template, packageRecord] = await Promise.all([
+    prisma.website.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        slug: true,
+        publishedAt: true,
+      },
+    }),
+    prisma.template.findUnique({
+      where: { key: input.templateId },
+      select: { id: true },
+    }),
+    prisma.package.findUnique({
+      where: { key: input.packageId },
+      select: { id: true, allowMusic: true },
+    }),
+  ]);
 
   if (!existing) {
     throw new Error('WEBSITE_NOT_FOUND');
   }
-
-  const [template, packageRecord] = await Promise.all([
-    prisma.template.findUnique({
-      where: { key: input.templateId },
-    }),
-
-    prisma.package.findUnique({
-      where: { key: input.packageId },
-    }),
-  ]);
 
   if (!template) {
     throw new Error('TEMPLATE_NOT_SEEDED');
@@ -723,7 +728,7 @@ export async function updateWebsite(
 
   const shouldPublish = input.status === 'published';
 
-  // Eksekusi update menggunakan Prisma Transaction biar aman
+  // Eksekusi update dalam satu operasi Prisma atomic
   const row = await prisma.website.update({
     where: { id },
     data: {
@@ -735,11 +740,9 @@ export async function updateWebsite(
       status: statusMap[input.status],
       publishedAt: shouldPublish ? (existing.publishedAt ?? new Date()) : null,
 
-      // 👇 INI LOGIKA UNTUK MENYIMPAN MEDIA SAAT EDIT
+      // Simpan media terbaru saat edit
       media: {
-        // 1. Hapus semua catatan media lama di database untuk website ini
         deleteMany: {},
-        // 2. Masukkan ulang media yang baru (kalau ada)
         ...(media.length > 0
           ? {
               create: media.map((item) => ({
@@ -767,7 +770,18 @@ export async function updateWebsite(
     },
   });
 
-  return toWebsiteRecord(row);
+  return {
+    website: toWebsiteRecord(row),
+    previousSlug: existing.slug,
+  };
+}
+
+export async function updateWebsite(
+  id: string,
+  rawInput: WebsiteInput,
+): Promise<WebsiteRecord> {
+  const { website } = await updateWebsiteWithMeta(id, rawInput);
+  return website;
 }
 
 export async function deleteWebsite(id: string) {

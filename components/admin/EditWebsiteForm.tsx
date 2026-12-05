@@ -391,6 +391,9 @@ export default function EditWebsiteForm({
       message: '',
     });
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 20_000);
+
     try {
       const normalizedSlug = slug.trim().replace(/^-+|-+$/g, '');
       if (slugStatus.state === 'unavailable') {
@@ -417,11 +420,10 @@ export default function EditWebsiteForm({
 
       const response = await fetch(`/api/websites/${website.id}`, {
         method: 'PATCH',
-
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
         },
-
         body: JSON.stringify({
           slug: normalizedSlug,
           templateId,
@@ -445,7 +447,10 @@ export default function EditWebsiteForm({
         }),
       });
 
-      const result = await response.json();
+      const result = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        website?: { slug?: string };
+      };
 
       if (!response.ok) {
         if (result.error === 'SLUG_ALREADY_EXISTS') {
@@ -453,27 +458,34 @@ export default function EditWebsiteForm({
             `Slug "/${normalizedSlug}" sudah dipakai website lain. Silakan pilih slug unik.`,
           );
         }
-        throw new Error(result.error ?? 'UPDATE_FAILED');
+        throw new Error(
+          result.error ?? `UPDATE_FAILED (HTTP ${response.status})`,
+        );
       }
 
       setSaveState({
         type: 'success',
-
         message:
           status === 'published'
             ? 'Website berhasil dipublish.'
             : 'Draft berhasil diperbarui.',
-
-        url: `/${result.website.slug}`,
+        url: `/${result.website?.slug || normalizedSlug}`,
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'UPDATE_FAILED';
+      const isTimeout =
+        error instanceof Error && error.name === 'AbortError';
+      const message = isTimeout
+        ? 'Permintaan melebihi batas waktu (20 detik). Silakan coba simpan lagi.'
+        : error instanceof Error
+          ? error.message
+          : 'UPDATE_FAILED';
 
       setSaveState({
         type: 'error',
         message,
       });
     } finally {
+      window.clearTimeout(timeoutId);
       setSaving(false);
     }
   }

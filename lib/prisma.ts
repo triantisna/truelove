@@ -88,9 +88,10 @@ function buildPoolConfig(
     return {
       connectionString: hyperdriveConn,
       ssl: false,
-      max: 1,
-      idleTimeoutMillis: 5_000,
+      max: 5,
+      idleTimeoutMillis: 1_000,
       connectionTimeoutMillis: 10_000,
+      query_timeout: 15_000,
       allowExitOnIdle: true,
     };
   }

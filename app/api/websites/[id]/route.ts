@@ -4,8 +4,11 @@ import { z } from 'zod';
 
 import { requireAdmin } from '@/lib/admin-auth';
 import { enforcePackagePermissions } from '@/lib/package-permissions';
-import { prisma } from '@/lib/prisma';
-import { getWebsiteById, updateWebsite, deleteWebsite } from '@/lib/websites';
+import {
+  getWebsiteById,
+  updateWebsiteWithMeta,
+  deleteWebsite,
+} from '@/lib/websites';
 import { websiteInputSchema } from '@/lib/validation';
 import { cloudinary, cloudinaryReady } from '@/lib/cloudinary';
 
@@ -55,24 +58,25 @@ export async function PATCH(request: Request, context: RouteContext) {
     const payload = await request.json();
     const input = enforcePackagePermissions(websiteInputSchema.parse(payload));
 
-    const previous = prisma
-      ? await prisma.website.findUnique({
-          where: { id },
-          select: { slug: true },
-        })
-      : null;
+    const { website, previousSlug } = await updateWebsiteWithMeta(id, input);
 
-    const website = await updateWebsite(id, input);
-
-    if (previous?.slug && previous.slug !== website.slug) {
-      revalidatePath(`/${previous.slug}`);
-    }
-    if (website && website.slug) {
-      revalidatePath(`/${website.slug}`);
+    // Batasi revalidatePath hanya ke rute yang berubah & cegah error background revalidation menggagalkan response
+    try {
+      if (website?.slug) {
+        revalidatePath(`/${website.slug}`);
+      }
+      if (previousSlug && previousSlug !== website?.slug) {
+        revalidatePath(`/${previousSlug}`);
+      }
+      revalidatePath('/admin/websites');
+    } catch (revalErr) {
+      console.warn('[PATCH_WEBSITE_REVALIDATE_WARN]', revalErr);
     }
 
     return NextResponse.json({ website });
   } catch (error) {
+    console.error('[PATCH_WEBSITE_ERROR]', error);
+
     if (error instanceof SyntaxError) {
       return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 });
     }
@@ -110,7 +114,6 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    console.error('[PATCH /api/websites/[id]] Error:', error);
     return NextResponse.json(
       { error: 'WEBSITE_UPDATE_FAILED' },
       { status: 500 },

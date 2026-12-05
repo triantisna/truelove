@@ -47,17 +47,28 @@ function extractOrderMusicRequest(submissionData: unknown): string | null {
 export default async function EditWebsitePage({ params }: PageProps) {
   const { id } = await params;
 
-  const [website, linkedOrder] = await Promise.all([
-    getWebsiteById(id),
-    prisma
-      ? prisma.order.findUnique({
-          where: { websiteId: id },
-          select: {
-            submissionData: true,
-          },
-        })
-      : Promise.resolve(null),
-  ]);
+  let website: Awaited<ReturnType<typeof getWebsiteById>> = null;
+  let linkedOrder: { submissionData: unknown } | null = null;
+
+  try {
+    [website, linkedOrder] = await Promise.all([
+      getWebsiteById(id),
+      prisma
+        ? prisma.order.findUnique({
+            where: { websiteId: id },
+            select: {
+              submissionData: true,
+            },
+          })
+        : Promise.resolve(null),
+    ]);
+  } catch (err) {
+    console.error(
+      '[EDIT_WEBSITE_DB_ERROR]',
+      err instanceof Error ? err.message : err,
+    );
+    throw err;
+  }
 
   if (!website) {
     notFound();
