@@ -3,12 +3,14 @@ import Credentials from 'next-auth/providers/credentials';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import { compare } from 'bcryptjs';
 
-import { authConfig, getRuntimeAuthSecret } from './auth.config';
+import { authConfig } from './auth.config';
 import { prisma } from '@/lib/prisma';
 
-export const { handlers, auth, signIn, signOut } = NextAuth((_req) => ({
+export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
-  secret: getRuntimeAuthSecret(),
+  get secret() {
+    return process.env['AUTH_SECRET'] || process.env['NEXTAUTH_SECRET'];
+  },
   trustHost: true,
   ...(prisma ? { adapter: PrismaAdapter(prisma) } : {}),
   providers: [
@@ -64,4 +66,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth((_req) => ({
       },
     }),
   ],
-}));
+});

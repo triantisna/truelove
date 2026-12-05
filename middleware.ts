@@ -1,13 +1,9 @@
 import NextAuth from 'next-auth';
 import { NextResponse } from 'next/server';
 
-import { authConfig, getRuntimeAuthSecret } from './auth.config';
+import { authConfig } from './auth.config';
 
-const { auth } = NextAuth((_req) => ({
-  ...authConfig,
-  secret: getRuntimeAuthSecret(),
-  trustHost: true,
-}));
+const { auth } = NextAuth(authConfig);
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
