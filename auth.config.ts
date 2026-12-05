@@ -19,11 +19,25 @@ declare module '@auth/core/jwt' {
 }
 
 /**
+ * Membaca secret Auth.js secara dinamis di waktu runtime memakai bracket notation
+ * agar bundler tidak meng-inline nilai menjadi `undefined` saat `next build`.
+ */
+export function getRuntimeAuthSecret(): string | undefined {
+  const authSecretKey = 'AUTH_SECRET';
+  const nextAuthSecretKey = 'NEXTAUTH_SECRET';
+
+  const secret =
+    process.env[authSecretKey]?.trim() ||
+    process.env[nextAuthSecretKey]?.trim();
+
+  return secret || undefined;
+}
+
+/**
  * Edge-compatible NextAuth config shared with middleware.ts.
  * Free of Node.js / database / Cloudflare-specific imports so middleware stays lightweight.
  */
 export const authConfig = {
-  secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
   trustHost: true,
   pages: {
     signIn: '/admin/login',
