@@ -1,11 +1,18 @@
-import { Pool } from 'pg';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool, type PoolConfig } from 'pg';
+
 import { PrismaClient } from '@/generated/prisma/client';
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
   pgPool: Pool | undefined;
 };
+
+// Cache 1 instance PrismaClient per-request di Cloudflare Workers menggunakan
+// ExecutionContext unik per request agar tidak mengompilasi ulang Wasm berulang kali
+// sekaligus tidak pernah memakai ulang socket TCP antar-request.
+const requestPrismaCache = new WeakMap<object, PrismaClient>();
 
 function isCloudflareWorkerRuntime(): boolean {
   return (
@@ -17,58 +24,156 @@ function isCloudflareWorkerRuntime(): boolean {
   );
 }
 
-function readDatabaseUrl(): string {
+type CloudflareRuntimeInfo = {
+  ctx: object | null;
+  hyperdriveUrl: string;
+  envDatabaseUrl: string;
+};
+
+function readCloudflareRuntimeInfo(): CloudflareRuntimeInfo {
+  try {
+    const context = getCloudflareContext({ async: false });
+    const cfEnv = context?.env as Record<string, unknown> | undefined;
+    const hyperdrive = cfEnv?.HYPERDRIVE as
+      | { connectionString?: unknown }
+      | undefined;
+
+    const hyperdriveUrl =
+      typeof hyperdrive?.connectionString === 'string'
+        ? hyperdrive.connectionString.trim()
+        : '';
+
+    const envDatabaseUrl =
+      typeof cfEnv?.DATABASE_URL === 'string' ? cfEnv.DATABASE_URL.trim() : '';
+
+    return {
+      ctx: context?.ctx && typeof context.ctx === 'object' ? context.ctx : null,
+      hyperdriveUrl,
+      envDatabaseUrl,
+    };
+  } catch {
+    // Aman diabaikan di luar Cloudflare Workers (Vercel / Node.js lokal)
+    return {
+      ctx: null,
+      hyperdriveUrl: '',
+      envDatabaseUrl: '',
+    };
+  }
+}
+
+function readProcessDatabaseUrl(): string {
   const envKey = 'DATABASE_URL';
   const raw = process.env[envKey];
   return typeof raw === 'string' ? raw.trim() : '';
 }
 
-function stripSslModeParam(rawUrl: string): string {
+function buildPoolConfig(
+  cfInfo: CloudflareRuntimeInfo,
+  isCloudflareWorker: boolean,
+): PoolConfig | null {
+  // 1. Prioritas tertinggi: Cloudflare Hyperdrive (TLS sudah ditangani di edge Hyperdrive)
+  if (cfInfo.hyperdriveUrl) {
+    return {
+      connectionString: cfInfo.hyperdriveUrl,
+      ssl: false,
+      max: 1,
+      idleTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 10_000,
+      allowExitOnIdle: true,
+    };
+  }
+
+  // 2. Fallback: DATABASE_URL standar (Supabase Transaction Pooler / PostgreSQL)
+  const rawDatabaseUrl = readProcessDatabaseUrl() || cfInfo.envDatabaseUrl;
+  if (!rawDatabaseUrl) {
+    return null;
+  }
+
+  const isProduction = process.env.NODE_ENV === 'production';
+
   try {
-    const parsed = new URL(rawUrl);
-    parsed.searchParams.delete('sslmode');
-    return parsed.toString();
+    const cleanUrl = new URL(rawDatabaseUrl);
+    cleanUrl.searchParams.delete('sslmode');
+
+    return {
+      connectionString: cleanUrl.toString(),
+      ssl: {
+        rejectUnauthorized: false,
+        servername: cleanUrl.hostname,
+      },
+      max: isCloudflareWorker || isProduction ? 1 : 5,
+      idleTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 10_000,
+      allowExitOnIdle: true,
+    };
   } catch {
-    return rawUrl
+    const stripped = rawDatabaseUrl
       .replace(/([?&])sslmode=[^&]*&?/i, '$1')
       .replace(/[?&]$/, '');
+
+    return {
+      connectionString: stripped,
+      ssl: {
+        rejectUnauthorized: false,
+      },
+      max: isCloudflareWorker || isProduction ? 1 : 5,
+      idleTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 10_000,
+      allowExitOnIdle: true,
+    };
   }
 }
 
-function createPrismaClient(): PrismaClient | null {
-  const rawConnectionString = readDatabaseUrl();
-  if (!rawConnectionString) return null;
+function createPrismaClient(
+  cfInfo: CloudflareRuntimeInfo,
+  isCloudflareWorker: boolean,
+): PrismaClient | null {
+  const poolConfig = buildPoolConfig(cfInfo, isCloudflareWorker);
+  if (!poolConfig) return null;
 
-  const isCloudflareWorker = isCloudflareWorkerRuntime();
-  const isProduction = process.env.NODE_ENV === 'production';
-  const connectionString = stripSslModeParam(rawConnectionString);
-
-  // Pada Cloudflare Workers, JANGAN pernah menggunakan ulang pg.Pool / socket TCP lintas request.
   const pool = isCloudflareWorker
-    ? new Pool({
-        connectionString,
-        ssl: { rejectUnauthorized: false },
-        max: 1,
-        idleTimeoutMillis: 100,
-        connectionTimeoutMillis: 10_000,
-        allowExitOnIdle: true,
-      })
-    : (globalForPrisma.pgPool ??
-      new Pool({
-        connectionString,
-        ssl: { rejectUnauthorized: false },
-        max: isProduction ? 1 : 5,
-        idleTimeoutMillis: 10_000,
-        connectionTimeoutMillis: 10_000,
-        allowExitOnIdle: true,
-      }));
+    ? new Pool(poolConfig)
+    : (globalForPrisma.pgPool ?? new Pool(poolConfig));
 
-  if (!isCloudflareWorker && !isProduction) {
+  if (!isCloudflareWorker && process.env.NODE_ENV !== 'production') {
     globalForPrisma.pgPool = pool;
   }
 
   const adapter = new PrismaPg(pool);
   return new PrismaClient({ adapter });
+}
+
+export function getPrisma(): PrismaClient | null {
+  const isCloudflareWorker = isCloudflareWorkerRuntime();
+
+  if (isCloudflareWorker) {
+    const cfInfo = readCloudflareRuntimeInfo();
+    if (cfInfo.ctx) {
+      const existing = requestPrismaCache.get(cfInfo.ctx);
+      if (existing) {
+        return existing;
+      }
+
+      const client = createPrismaClient(cfInfo, true);
+      if (client) {
+        requestPrismaCache.set(cfInfo.ctx, client);
+      }
+      return client;
+    }
+
+    return createPrismaClient(cfInfo, true);
+  }
+
+  if (globalForPrisma.prisma) {
+    return globalForPrisma.prisma;
+  }
+
+  const cfInfo = readCloudflareRuntimeInfo();
+  const client = createPrismaClient(cfInfo, false);
+  if (client && process.env.NODE_ENV !== 'production') {
+    globalForPrisma.prisma = client;
+  }
+  return client;
 }
 
 function createCloudflarePerRequestProxy(): PrismaClient {
@@ -78,7 +183,7 @@ function createCloudflarePerRequestProxy(): PrismaClient {
         return undefined;
       }
 
-      const client = createPrismaClient();
+      const client = getPrisma();
       if (!client) {
         throw new Error('DATABASE_NOT_CONFIGURED');
       }
@@ -89,20 +194,20 @@ function createCloudflarePerRequestProxy(): PrismaClient {
   });
 }
 
-function initPrisma(): PrismaClient | null {
+function initPrismaExport(): PrismaClient | null {
   if (isCloudflareWorkerRuntime()) {
     return createCloudflarePerRequestProxy();
   }
 
-  const client = globalForPrisma.prisma ?? createPrismaClient();
-  if (process.env.NODE_ENV !== 'production' && client) {
-    globalForPrisma.prisma = client;
-  }
-  return client;
+  return getPrisma();
 }
 
-export const prisma: PrismaClient | null = initPrisma();
+export const prisma: PrismaClient | null = initPrismaExport();
 
 export function databaseReady(): boolean {
-  return Boolean(readDatabaseUrl() && prisma);
+  const cfInfo = readCloudflareRuntimeInfo();
+  return Boolean(
+    (cfInfo.hyperdriveUrl || readProcessDatabaseUrl() || cfInfo.envDatabaseUrl) &&
+      prisma,
+  );
 }
