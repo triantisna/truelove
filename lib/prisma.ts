@@ -71,9 +71,9 @@ function buildPoolConfig(
   cfInfo: CloudflareRuntimeInfo,
   isCloudflareWorker: boolean,
 ): PoolConfig | null {
-  // 1. Prioritas tertinggi: Cloudflare Hyperdrive (TLS sudah ditangani di edge Hyperdrive;
+  // 1. Prioritas tertinggi: Cloudflare Hyperdrive (hanya saat runtime Cloudflare Workers;
   // jalur lokal Worker -> Hyperdrive wajib memakai ssl: false)
-  if (cfInfo.hyperdriveUrl) {
+  if (isCloudflareWorker && cfInfo.hyperdriveUrl) {
     let hyperdriveConn = cfInfo.hyperdriveUrl;
     try {
       const parsedHyperdrive = new URL(cfInfo.hyperdriveUrl);
