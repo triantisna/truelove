@@ -402,7 +402,9 @@ export const ModelName = {
   Website: 'Website',
   WebsiteMedia: 'WebsiteMedia',
   Music: 'Music',
+  AudioAsset: 'AudioAsset',
   Order: 'Order',
+  OrderAsset: 'OrderAsset',
   User: 'User',
   Account: 'Account',
   Session: 'Session',
@@ -422,7 +424,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "template" | "package" | "website" | "websiteMedia" | "music" | "order" | "user" | "account" | "session" | "verificationToken"
+    modelProps: "template" | "package" | "website" | "websiteMedia" | "music" | "audioAsset" | "order" | "orderAsset" | "user" | "account" | "session" | "verificationToken"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -796,6 +798,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    AudioAsset: {
+      payload: Prisma.$AudioAssetPayload<ExtArgs>
+      fields: Prisma.AudioAssetFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AudioAssetFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AudioAssetPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AudioAssetFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AudioAssetPayload>
+        }
+        findFirst: {
+          args: Prisma.AudioAssetFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AudioAssetPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AudioAssetFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AudioAssetPayload>
+        }
+        findMany: {
+          args: Prisma.AudioAssetFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AudioAssetPayload>[]
+        }
+        create: {
+          args: Prisma.AudioAssetCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AudioAssetPayload>
+        }
+        createMany: {
+          args: Prisma.AudioAssetCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AudioAssetCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AudioAssetPayload>[]
+        }
+        delete: {
+          args: Prisma.AudioAssetDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AudioAssetPayload>
+        }
+        update: {
+          args: Prisma.AudioAssetUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AudioAssetPayload>
+        }
+        deleteMany: {
+          args: Prisma.AudioAssetDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AudioAssetUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AudioAssetUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AudioAssetPayload>[]
+        }
+        upsert: {
+          args: Prisma.AudioAssetUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AudioAssetPayload>
+        }
+        aggregate: {
+          args: Prisma.AudioAssetAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAudioAsset>
+        }
+        groupBy: {
+          args: Prisma.AudioAssetGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AudioAssetGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AudioAssetCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AudioAssetCountAggregateOutputType> | number
+        }
+      }
+    }
     Order: {
       payload: Prisma.$OrderPayload<ExtArgs>
       fields: Prisma.OrderFieldRefs
@@ -867,6 +943,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.OrderCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.OrderCountAggregateOutputType> | number
+        }
+      }
+    }
+    OrderAsset: {
+      payload: Prisma.$OrderAssetPayload<ExtArgs>
+      fields: Prisma.OrderAssetFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OrderAssetFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAssetPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OrderAssetFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAssetPayload>
+        }
+        findFirst: {
+          args: Prisma.OrderAssetFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAssetPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OrderAssetFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAssetPayload>
+        }
+        findMany: {
+          args: Prisma.OrderAssetFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAssetPayload>[]
+        }
+        create: {
+          args: Prisma.OrderAssetCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAssetPayload>
+        }
+        createMany: {
+          args: Prisma.OrderAssetCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.OrderAssetCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAssetPayload>[]
+        }
+        delete: {
+          args: Prisma.OrderAssetDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAssetPayload>
+        }
+        update: {
+          args: Prisma.OrderAssetUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAssetPayload>
+        }
+        deleteMany: {
+          args: Prisma.OrderAssetDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OrderAssetUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.OrderAssetUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAssetPayload>[]
+        }
+        upsert: {
+          args: Prisma.OrderAssetUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAssetPayload>
+        }
+        aggregate: {
+          args: Prisma.OrderAssetAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrderAsset>
+        }
+        groupBy: {
+          args: Prisma.OrderAssetGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrderAssetGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OrderAssetCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrderAssetCountAggregateOutputType> | number
         }
       }
     }
@@ -1288,23 +1438,57 @@ export const MusicScalarFieldEnum = {
 export type MusicScalarFieldEnum = (typeof MusicScalarFieldEnum)[keyof typeof MusicScalarFieldEnum]
 
 
+export const AudioAssetScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  artist: 'artist',
+  sha256Hash: 'sha256Hash',
+  publicId: 'publicId',
+  secureUrl: 'secureUrl',
+  isPublicLibrary: 'isPublicLibrary',
+  createdAt: 'createdAt'
+} as const
+
+export type AudioAssetScalarFieldEnum = (typeof AudioAssetScalarFieldEnum)[keyof typeof AudioAssetScalarFieldEnum]
+
+
 export const OrderScalarFieldEnum = {
   id: 'id',
+  submissionToken: 'submissionToken',
+  desiredSlug: 'desiredSlug',
   customerName: 'customerName',
   customerWhatsapp: 'customerWhatsapp',
   occasion: 'occasion',
   templateId: 'templateId',
   packageId: 'packageId',
+  packageTier: 'packageTier',
   websiteId: 'websiteId',
   price: 'price',
   paymentStatus: 'paymentStatus',
   orderStatus: 'orderStatus',
+  submissionData: 'submissionData',
+  maxPhotos: 'maxPhotos',
+  allowCustomAudio: 'allowCustomAudio',
   notes: 'notes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type OrderScalarFieldEnum = (typeof OrderScalarFieldEnum)[keyof typeof OrderScalarFieldEnum]
+
+
+export const OrderAssetScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  slotKey: 'slotKey',
+  publicId: 'publicId',
+  secureUrl: 'secureUrl',
+  resourceType: 'resourceType',
+  bytes: 'bytes',
+  createdAt: 'createdAt'
+} as const
+
+export type OrderAssetScalarFieldEnum = (typeof OrderAssetScalarFieldEnum)[keyof typeof OrderAssetScalarFieldEnum]
 
 
 export const UserScalarFieldEnum = {
@@ -1713,7 +1897,9 @@ export type GlobalOmitConfig = {
   website?: Prisma.WebsiteOmit
   websiteMedia?: Prisma.WebsiteMediaOmit
   music?: Prisma.MusicOmit
+  audioAsset?: Prisma.AudioAssetOmit
   order?: Prisma.OrderOmit
+  orderAsset?: Prisma.OrderAssetOmit
   user?: Prisma.UserOmit
   account?: Prisma.AccountOmit
   session?: Prisma.SessionOmit

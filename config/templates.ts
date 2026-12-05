@@ -51,6 +51,7 @@ import proposal02Config from '@/components/templates/proposal/proposal-02/config
 import proposal03Config from '@/components/templates/proposal/proposal-03/config';
 import proposal04Config from '@/components/templates/proposal/proposal-04/config';
 import proposal05Config from '@/components/templates/proposal/proposal-05/config';
+import proposal06Config from '@/components/templates/proposal/proposal-06/config';
 
 import type { TemplateDefinition } from '@/types/template';
 
@@ -102,6 +103,7 @@ export const templates: TemplateDefinition[] = [
   proposal03Config,
   proposal04Config,
   proposal05Config,
+  proposal06Config,
 ];
 
 export function getTemplateById(id: string): TemplateDefinition | undefined {

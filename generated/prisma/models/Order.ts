@@ -28,23 +28,30 @@ export type AggregateOrder = {
 
 export type OrderAvgAggregateOutputType = {
   price: number | null
+  maxPhotos: number | null
 }
 
 export type OrderSumAggregateOutputType = {
   price: number | null
+  maxPhotos: number | null
 }
 
 export type OrderMinAggregateOutputType = {
   id: string | null
+  submissionToken: string | null
+  desiredSlug: string | null
   customerName: string | null
   customerWhatsapp: string | null
   occasion: string | null
   templateId: string | null
   packageId: string | null
+  packageTier: string | null
   websiteId: string | null
   price: number | null
   paymentStatus: $Enums.PaymentStatus | null
   orderStatus: $Enums.OrderStatus | null
+  maxPhotos: number | null
+  allowCustomAudio: boolean | null
   notes: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -52,15 +59,20 @@ export type OrderMinAggregateOutputType = {
 
 export type OrderMaxAggregateOutputType = {
   id: string | null
+  submissionToken: string | null
+  desiredSlug: string | null
   customerName: string | null
   customerWhatsapp: string | null
   occasion: string | null
   templateId: string | null
   packageId: string | null
+  packageTier: string | null
   websiteId: string | null
   price: number | null
   paymentStatus: $Enums.PaymentStatus | null
   orderStatus: $Enums.OrderStatus | null
+  maxPhotos: number | null
+  allowCustomAudio: boolean | null
   notes: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -68,15 +80,21 @@ export type OrderMaxAggregateOutputType = {
 
 export type OrderCountAggregateOutputType = {
   id: number
+  submissionToken: number
+  desiredSlug: number
   customerName: number
   customerWhatsapp: number
   occasion: number
   templateId: number
   packageId: number
+  packageTier: number
   websiteId: number
   price: number
   paymentStatus: number
   orderStatus: number
+  submissionData: number
+  maxPhotos: number
+  allowCustomAudio: number
   notes: number
   createdAt: number
   updatedAt: number
@@ -86,23 +104,30 @@ export type OrderCountAggregateOutputType = {
 
 export type OrderAvgAggregateInputType = {
   price?: true
+  maxPhotos?: true
 }
 
 export type OrderSumAggregateInputType = {
   price?: true
+  maxPhotos?: true
 }
 
 export type OrderMinAggregateInputType = {
   id?: true
+  submissionToken?: true
+  desiredSlug?: true
   customerName?: true
   customerWhatsapp?: true
   occasion?: true
   templateId?: true
   packageId?: true
+  packageTier?: true
   websiteId?: true
   price?: true
   paymentStatus?: true
   orderStatus?: true
+  maxPhotos?: true
+  allowCustomAudio?: true
   notes?: true
   createdAt?: true
   updatedAt?: true
@@ -110,15 +135,20 @@ export type OrderMinAggregateInputType = {
 
 export type OrderMaxAggregateInputType = {
   id?: true
+  submissionToken?: true
+  desiredSlug?: true
   customerName?: true
   customerWhatsapp?: true
   occasion?: true
   templateId?: true
   packageId?: true
+  packageTier?: true
   websiteId?: true
   price?: true
   paymentStatus?: true
   orderStatus?: true
+  maxPhotos?: true
+  allowCustomAudio?: true
   notes?: true
   createdAt?: true
   updatedAt?: true
@@ -126,15 +156,21 @@ export type OrderMaxAggregateInputType = {
 
 export type OrderCountAggregateInputType = {
   id?: true
+  submissionToken?: true
+  desiredSlug?: true
   customerName?: true
   customerWhatsapp?: true
   occasion?: true
   templateId?: true
   packageId?: true
+  packageTier?: true
   websiteId?: true
   price?: true
   paymentStatus?: true
   orderStatus?: true
+  submissionData?: true
+  maxPhotos?: true
+  allowCustomAudio?: true
   notes?: true
   createdAt?: true
   updatedAt?: true
@@ -229,15 +265,21 @@ export type OrderGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
 
 export type OrderGroupByOutputType = {
   id: string
+  submissionToken: string
+  desiredSlug: string | null
   customerName: string
   customerWhatsapp: string
   occasion: string
   templateId: string | null
   packageId: string | null
+  packageTier: string
   websiteId: string | null
   price: number
   paymentStatus: $Enums.PaymentStatus
   orderStatus: $Enums.OrderStatus
+  submissionData: runtime.JsonValue | null
+  maxPhotos: number
+  allowCustomAudio: boolean
   notes: string | null
   createdAt: Date
   updatedAt: Date
@@ -268,75 +310,102 @@ export type OrderWhereInput = {
   OR?: Prisma.OrderWhereInput[]
   NOT?: Prisma.OrderWhereInput | Prisma.OrderWhereInput[]
   id?: Prisma.StringFilter<"Order"> | string
+  submissionToken?: Prisma.StringFilter<"Order"> | string
+  desiredSlug?: Prisma.StringNullableFilter<"Order"> | string | null
   customerName?: Prisma.StringFilter<"Order"> | string
   customerWhatsapp?: Prisma.StringFilter<"Order"> | string
   occasion?: Prisma.StringFilter<"Order"> | string
   templateId?: Prisma.StringNullableFilter<"Order"> | string | null
   packageId?: Prisma.StringNullableFilter<"Order"> | string | null
+  packageTier?: Prisma.StringFilter<"Order"> | string
   websiteId?: Prisma.StringNullableFilter<"Order"> | string | null
   price?: Prisma.IntFilter<"Order"> | number
   paymentStatus?: Prisma.EnumPaymentStatusFilter<"Order"> | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFilter<"Order"> | $Enums.OrderStatus
+  submissionData?: Prisma.JsonNullableFilter<"Order">
+  maxPhotos?: Prisma.IntFilter<"Order"> | number
+  allowCustomAudio?: Prisma.BoolFilter<"Order"> | boolean
   notes?: Prisma.StringNullableFilter<"Order"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   template?: Prisma.XOR<Prisma.TemplateNullableScalarRelationFilter, Prisma.TemplateWhereInput> | null
   package?: Prisma.XOR<Prisma.PackageNullableScalarRelationFilter, Prisma.PackageWhereInput> | null
   website?: Prisma.XOR<Prisma.WebsiteNullableScalarRelationFilter, Prisma.WebsiteWhereInput> | null
+  assets?: Prisma.OrderAssetListRelationFilter
 }
 
 export type OrderOrderByWithRelationInput = {
   id?: Prisma.SortOrder
+  submissionToken?: Prisma.SortOrder
+  desiredSlug?: Prisma.SortOrderInput | Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerWhatsapp?: Prisma.SortOrder
   occasion?: Prisma.SortOrder
   templateId?: Prisma.SortOrderInput | Prisma.SortOrder
   packageId?: Prisma.SortOrderInput | Prisma.SortOrder
+  packageTier?: Prisma.SortOrder
   websiteId?: Prisma.SortOrderInput | Prisma.SortOrder
   price?: Prisma.SortOrder
   paymentStatus?: Prisma.SortOrder
   orderStatus?: Prisma.SortOrder
+  submissionData?: Prisma.SortOrderInput | Prisma.SortOrder
+  maxPhotos?: Prisma.SortOrder
+  allowCustomAudio?: Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   template?: Prisma.TemplateOrderByWithRelationInput
   package?: Prisma.PackageOrderByWithRelationInput
   website?: Prisma.WebsiteOrderByWithRelationInput
+  assets?: Prisma.OrderAssetOrderByRelationAggregateInput
 }
 
 export type OrderWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  submissionToken?: string
+  websiteId?: string
   AND?: Prisma.OrderWhereInput | Prisma.OrderWhereInput[]
   OR?: Prisma.OrderWhereInput[]
   NOT?: Prisma.OrderWhereInput | Prisma.OrderWhereInput[]
+  desiredSlug?: Prisma.StringNullableFilter<"Order"> | string | null
   customerName?: Prisma.StringFilter<"Order"> | string
   customerWhatsapp?: Prisma.StringFilter<"Order"> | string
   occasion?: Prisma.StringFilter<"Order"> | string
   templateId?: Prisma.StringNullableFilter<"Order"> | string | null
   packageId?: Prisma.StringNullableFilter<"Order"> | string | null
-  websiteId?: Prisma.StringNullableFilter<"Order"> | string | null
+  packageTier?: Prisma.StringFilter<"Order"> | string
   price?: Prisma.IntFilter<"Order"> | number
   paymentStatus?: Prisma.EnumPaymentStatusFilter<"Order"> | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFilter<"Order"> | $Enums.OrderStatus
+  submissionData?: Prisma.JsonNullableFilter<"Order">
+  maxPhotos?: Prisma.IntFilter<"Order"> | number
+  allowCustomAudio?: Prisma.BoolFilter<"Order"> | boolean
   notes?: Prisma.StringNullableFilter<"Order"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   template?: Prisma.XOR<Prisma.TemplateNullableScalarRelationFilter, Prisma.TemplateWhereInput> | null
   package?: Prisma.XOR<Prisma.PackageNullableScalarRelationFilter, Prisma.PackageWhereInput> | null
   website?: Prisma.XOR<Prisma.WebsiteNullableScalarRelationFilter, Prisma.WebsiteWhereInput> | null
-}, "id">
+  assets?: Prisma.OrderAssetListRelationFilter
+}, "id" | "submissionToken" | "websiteId">
 
 export type OrderOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
+  submissionToken?: Prisma.SortOrder
+  desiredSlug?: Prisma.SortOrderInput | Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerWhatsapp?: Prisma.SortOrder
   occasion?: Prisma.SortOrder
   templateId?: Prisma.SortOrderInput | Prisma.SortOrder
   packageId?: Prisma.SortOrderInput | Prisma.SortOrder
+  packageTier?: Prisma.SortOrder
   websiteId?: Prisma.SortOrderInput | Prisma.SortOrder
   price?: Prisma.SortOrder
   paymentStatus?: Prisma.SortOrder
   orderStatus?: Prisma.SortOrder
+  submissionData?: Prisma.SortOrderInput | Prisma.SortOrder
+  maxPhotos?: Prisma.SortOrder
+  allowCustomAudio?: Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -352,15 +421,21 @@ export type OrderScalarWhereWithAggregatesInput = {
   OR?: Prisma.OrderScalarWhereWithAggregatesInput[]
   NOT?: Prisma.OrderScalarWhereWithAggregatesInput | Prisma.OrderScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Order"> | string
+  submissionToken?: Prisma.StringWithAggregatesFilter<"Order"> | string
+  desiredSlug?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   customerName?: Prisma.StringWithAggregatesFilter<"Order"> | string
   customerWhatsapp?: Prisma.StringWithAggregatesFilter<"Order"> | string
   occasion?: Prisma.StringWithAggregatesFilter<"Order"> | string
   templateId?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   packageId?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
+  packageTier?: Prisma.StringWithAggregatesFilter<"Order"> | string
   websiteId?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   price?: Prisma.IntWithAggregatesFilter<"Order"> | number
   paymentStatus?: Prisma.EnumPaymentStatusWithAggregatesFilter<"Order"> | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusWithAggregatesFilter<"Order"> | $Enums.OrderStatus
+  submissionData?: Prisma.JsonNullableWithAggregatesFilter<"Order">
+  maxPhotos?: Prisma.IntWithAggregatesFilter<"Order"> | number
+  allowCustomAudio?: Prisma.BoolWithAggregatesFilter<"Order"> | boolean
   notes?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
@@ -368,79 +443,113 @@ export type OrderScalarWhereWithAggregatesInput = {
 
 export type OrderCreateInput = {
   id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
   customerName: string
   customerWhatsapp: string
   occasion: string
+  packageTier?: string
   price: number
   paymentStatus?: $Enums.PaymentStatus
   orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   template?: Prisma.TemplateCreateNestedOneWithoutOrdersInput
   package?: Prisma.PackageCreateNestedOneWithoutOrdersInput
-  website?: Prisma.WebsiteCreateNestedOneWithoutOrdersInput
+  website?: Prisma.WebsiteCreateNestedOneWithoutOrderInput
+  assets?: Prisma.OrderAssetCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateInput = {
   id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
   customerName: string
   customerWhatsapp: string
   occasion: string
   templateId?: string | null
   packageId?: string | null
+  packageTier?: string
   websiteId?: string | null
   price: number
   paymentStatus?: $Enums.PaymentStatus
   orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  assets?: Prisma.OrderAssetUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
   occasion?: Prisma.StringFieldUpdateOperationsInput | string
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
   price?: Prisma.IntFieldUpdateOperationsInput | number
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   template?: Prisma.TemplateUpdateOneWithoutOrdersNestedInput
   package?: Prisma.PackageUpdateOneWithoutOrdersNestedInput
-  website?: Prisma.WebsiteUpdateOneWithoutOrdersNestedInput
+  website?: Prisma.WebsiteUpdateOneWithoutOrderNestedInput
+  assets?: Prisma.OrderAssetUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
   occasion?: Prisma.StringFieldUpdateOperationsInput | string
   templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   packageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
   websiteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  assets?: Prisma.OrderAssetUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateManyInput = {
   id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
   customerName: string
   customerWhatsapp: string
   occasion: string
   templateId?: string | null
   packageId?: string | null
+  packageTier?: string
   websiteId?: string | null
   price: number
   paymentStatus?: $Enums.PaymentStatus
   orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -448,12 +557,18 @@ export type OrderCreateManyInput = {
 
 export type OrderUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
   occasion?: Prisma.StringFieldUpdateOperationsInput | string
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
   price?: Prisma.IntFieldUpdateOperationsInput | number
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -461,15 +576,21 @@ export type OrderUpdateManyMutationInput = {
 
 export type OrderUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
   occasion?: Prisma.StringFieldUpdateOperationsInput | string
   templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   packageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
   websiteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -485,17 +606,28 @@ export type OrderOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type OrderNullableScalarRelationFilter = {
+  is?: Prisma.OrderWhereInput | null
+  isNot?: Prisma.OrderWhereInput | null
+}
+
 export type OrderCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  submissionToken?: Prisma.SortOrder
+  desiredSlug?: Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerWhatsapp?: Prisma.SortOrder
   occasion?: Prisma.SortOrder
   templateId?: Prisma.SortOrder
   packageId?: Prisma.SortOrder
+  packageTier?: Prisma.SortOrder
   websiteId?: Prisma.SortOrder
   price?: Prisma.SortOrder
   paymentStatus?: Prisma.SortOrder
   orderStatus?: Prisma.SortOrder
+  submissionData?: Prisma.SortOrder
+  maxPhotos?: Prisma.SortOrder
+  allowCustomAudio?: Prisma.SortOrder
   notes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -503,19 +635,25 @@ export type OrderCountOrderByAggregateInput = {
 
 export type OrderAvgOrderByAggregateInput = {
   price?: Prisma.SortOrder
+  maxPhotos?: Prisma.SortOrder
 }
 
 export type OrderMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  submissionToken?: Prisma.SortOrder
+  desiredSlug?: Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerWhatsapp?: Prisma.SortOrder
   occasion?: Prisma.SortOrder
   templateId?: Prisma.SortOrder
   packageId?: Prisma.SortOrder
+  packageTier?: Prisma.SortOrder
   websiteId?: Prisma.SortOrder
   price?: Prisma.SortOrder
   paymentStatus?: Prisma.SortOrder
   orderStatus?: Prisma.SortOrder
+  maxPhotos?: Prisma.SortOrder
+  allowCustomAudio?: Prisma.SortOrder
   notes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -523,15 +661,20 @@ export type OrderMaxOrderByAggregateInput = {
 
 export type OrderMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  submissionToken?: Prisma.SortOrder
+  desiredSlug?: Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerWhatsapp?: Prisma.SortOrder
   occasion?: Prisma.SortOrder
   templateId?: Prisma.SortOrder
   packageId?: Prisma.SortOrder
+  packageTier?: Prisma.SortOrder
   websiteId?: Prisma.SortOrder
   price?: Prisma.SortOrder
   paymentStatus?: Prisma.SortOrder
   orderStatus?: Prisma.SortOrder
+  maxPhotos?: Prisma.SortOrder
+  allowCustomAudio?: Prisma.SortOrder
   notes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -539,6 +682,12 @@ export type OrderMinOrderByAggregateInput = {
 
 export type OrderSumOrderByAggregateInput = {
   price?: Prisma.SortOrder
+  maxPhotos?: Prisma.SortOrder
+}
+
+export type OrderScalarRelationFilter = {
+  is?: Prisma.OrderWhereInput
+  isNot?: Prisma.OrderWhereInput
 }
 
 export type OrderCreateNestedManyWithoutTemplateInput = {
@@ -625,46 +774,36 @@ export type OrderUncheckedUpdateManyWithoutPackageNestedInput = {
   deleteMany?: Prisma.OrderScalarWhereInput | Prisma.OrderScalarWhereInput[]
 }
 
-export type OrderCreateNestedManyWithoutWebsiteInput = {
-  create?: Prisma.XOR<Prisma.OrderCreateWithoutWebsiteInput, Prisma.OrderUncheckedCreateWithoutWebsiteInput> | Prisma.OrderCreateWithoutWebsiteInput[] | Prisma.OrderUncheckedCreateWithoutWebsiteInput[]
-  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutWebsiteInput | Prisma.OrderCreateOrConnectWithoutWebsiteInput[]
-  createMany?: Prisma.OrderCreateManyWebsiteInputEnvelope
-  connect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+export type OrderCreateNestedOneWithoutWebsiteInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutWebsiteInput, Prisma.OrderUncheckedCreateWithoutWebsiteInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutWebsiteInput
+  connect?: Prisma.OrderWhereUniqueInput
 }
 
-export type OrderUncheckedCreateNestedManyWithoutWebsiteInput = {
-  create?: Prisma.XOR<Prisma.OrderCreateWithoutWebsiteInput, Prisma.OrderUncheckedCreateWithoutWebsiteInput> | Prisma.OrderCreateWithoutWebsiteInput[] | Prisma.OrderUncheckedCreateWithoutWebsiteInput[]
-  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutWebsiteInput | Prisma.OrderCreateOrConnectWithoutWebsiteInput[]
-  createMany?: Prisma.OrderCreateManyWebsiteInputEnvelope
-  connect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+export type OrderUncheckedCreateNestedOneWithoutWebsiteInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutWebsiteInput, Prisma.OrderUncheckedCreateWithoutWebsiteInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutWebsiteInput
+  connect?: Prisma.OrderWhereUniqueInput
 }
 
-export type OrderUpdateManyWithoutWebsiteNestedInput = {
-  create?: Prisma.XOR<Prisma.OrderCreateWithoutWebsiteInput, Prisma.OrderUncheckedCreateWithoutWebsiteInput> | Prisma.OrderCreateWithoutWebsiteInput[] | Prisma.OrderUncheckedCreateWithoutWebsiteInput[]
-  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutWebsiteInput | Prisma.OrderCreateOrConnectWithoutWebsiteInput[]
-  upsert?: Prisma.OrderUpsertWithWhereUniqueWithoutWebsiteInput | Prisma.OrderUpsertWithWhereUniqueWithoutWebsiteInput[]
-  createMany?: Prisma.OrderCreateManyWebsiteInputEnvelope
-  set?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
-  disconnect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
-  delete?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
-  connect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
-  update?: Prisma.OrderUpdateWithWhereUniqueWithoutWebsiteInput | Prisma.OrderUpdateWithWhereUniqueWithoutWebsiteInput[]
-  updateMany?: Prisma.OrderUpdateManyWithWhereWithoutWebsiteInput | Prisma.OrderUpdateManyWithWhereWithoutWebsiteInput[]
-  deleteMany?: Prisma.OrderScalarWhereInput | Prisma.OrderScalarWhereInput[]
+export type OrderUpdateOneWithoutWebsiteNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutWebsiteInput, Prisma.OrderUncheckedCreateWithoutWebsiteInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutWebsiteInput
+  upsert?: Prisma.OrderUpsertWithoutWebsiteInput
+  disconnect?: Prisma.OrderWhereInput | boolean
+  delete?: Prisma.OrderWhereInput | boolean
+  connect?: Prisma.OrderWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrderUpdateToOneWithWhereWithoutWebsiteInput, Prisma.OrderUpdateWithoutWebsiteInput>, Prisma.OrderUncheckedUpdateWithoutWebsiteInput>
 }
 
-export type OrderUncheckedUpdateManyWithoutWebsiteNestedInput = {
-  create?: Prisma.XOR<Prisma.OrderCreateWithoutWebsiteInput, Prisma.OrderUncheckedCreateWithoutWebsiteInput> | Prisma.OrderCreateWithoutWebsiteInput[] | Prisma.OrderUncheckedCreateWithoutWebsiteInput[]
-  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutWebsiteInput | Prisma.OrderCreateOrConnectWithoutWebsiteInput[]
-  upsert?: Prisma.OrderUpsertWithWhereUniqueWithoutWebsiteInput | Prisma.OrderUpsertWithWhereUniqueWithoutWebsiteInput[]
-  createMany?: Prisma.OrderCreateManyWebsiteInputEnvelope
-  set?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
-  disconnect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
-  delete?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
-  connect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
-  update?: Prisma.OrderUpdateWithWhereUniqueWithoutWebsiteInput | Prisma.OrderUpdateWithWhereUniqueWithoutWebsiteInput[]
-  updateMany?: Prisma.OrderUpdateManyWithWhereWithoutWebsiteInput | Prisma.OrderUpdateManyWithWhereWithoutWebsiteInput[]
-  deleteMany?: Prisma.OrderScalarWhereInput | Prisma.OrderScalarWhereInput[]
+export type OrderUncheckedUpdateOneWithoutWebsiteNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutWebsiteInput, Prisma.OrderUncheckedCreateWithoutWebsiteInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutWebsiteInput
+  upsert?: Prisma.OrderUpsertWithoutWebsiteInput
+  disconnect?: Prisma.OrderWhereInput | boolean
+  delete?: Prisma.OrderWhereInput | boolean
+  connect?: Prisma.OrderWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrderUpdateToOneWithWhereWithoutWebsiteInput, Prisma.OrderUpdateWithoutWebsiteInput>, Prisma.OrderUncheckedUpdateWithoutWebsiteInput>
 }
 
 export type EnumPaymentStatusFieldUpdateOperationsInput = {
@@ -675,34 +814,62 @@ export type EnumOrderStatusFieldUpdateOperationsInput = {
   set?: $Enums.OrderStatus
 }
 
+export type OrderCreateNestedOneWithoutAssetsInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutAssetsInput, Prisma.OrderUncheckedCreateWithoutAssetsInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutAssetsInput
+  connect?: Prisma.OrderWhereUniqueInput
+}
+
+export type OrderUpdateOneRequiredWithoutAssetsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutAssetsInput, Prisma.OrderUncheckedCreateWithoutAssetsInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutAssetsInput
+  upsert?: Prisma.OrderUpsertWithoutAssetsInput
+  connect?: Prisma.OrderWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrderUpdateToOneWithWhereWithoutAssetsInput, Prisma.OrderUpdateWithoutAssetsInput>, Prisma.OrderUncheckedUpdateWithoutAssetsInput>
+}
+
 export type OrderCreateWithoutTemplateInput = {
   id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
   customerName: string
   customerWhatsapp: string
   occasion: string
+  packageTier?: string
   price: number
   paymentStatus?: $Enums.PaymentStatus
   orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   package?: Prisma.PackageCreateNestedOneWithoutOrdersInput
-  website?: Prisma.WebsiteCreateNestedOneWithoutOrdersInput
+  website?: Prisma.WebsiteCreateNestedOneWithoutOrderInput
+  assets?: Prisma.OrderAssetCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutTemplateInput = {
   id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
   customerName: string
   customerWhatsapp: string
   occasion: string
   packageId?: string | null
+  packageTier?: string
   websiteId?: string | null
   price: number
   paymentStatus?: $Enums.PaymentStatus
   orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  assets?: Prisma.OrderAssetUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutTemplateInput = {
@@ -736,15 +903,21 @@ export type OrderScalarWhereInput = {
   OR?: Prisma.OrderScalarWhereInput[]
   NOT?: Prisma.OrderScalarWhereInput | Prisma.OrderScalarWhereInput[]
   id?: Prisma.StringFilter<"Order"> | string
+  submissionToken?: Prisma.StringFilter<"Order"> | string
+  desiredSlug?: Prisma.StringNullableFilter<"Order"> | string | null
   customerName?: Prisma.StringFilter<"Order"> | string
   customerWhatsapp?: Prisma.StringFilter<"Order"> | string
   occasion?: Prisma.StringFilter<"Order"> | string
   templateId?: Prisma.StringNullableFilter<"Order"> | string | null
   packageId?: Prisma.StringNullableFilter<"Order"> | string | null
+  packageTier?: Prisma.StringFilter<"Order"> | string
   websiteId?: Prisma.StringNullableFilter<"Order"> | string | null
   price?: Prisma.IntFilter<"Order"> | number
   paymentStatus?: Prisma.EnumPaymentStatusFilter<"Order"> | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFilter<"Order"> | $Enums.OrderStatus
+  submissionData?: Prisma.JsonNullableFilter<"Order">
+  maxPhotos?: Prisma.IntFilter<"Order"> | number
+  allowCustomAudio?: Prisma.BoolFilter<"Order"> | boolean
   notes?: Prisma.StringNullableFilter<"Order"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
@@ -752,32 +925,46 @@ export type OrderScalarWhereInput = {
 
 export type OrderCreateWithoutPackageInput = {
   id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
   customerName: string
   customerWhatsapp: string
   occasion: string
+  packageTier?: string
   price: number
   paymentStatus?: $Enums.PaymentStatus
   orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   template?: Prisma.TemplateCreateNestedOneWithoutOrdersInput
-  website?: Prisma.WebsiteCreateNestedOneWithoutOrdersInput
+  website?: Prisma.WebsiteCreateNestedOneWithoutOrderInput
+  assets?: Prisma.OrderAssetCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutPackageInput = {
   id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
   customerName: string
   customerWhatsapp: string
   occasion: string
   templateId?: string | null
+  packageTier?: string
   websiteId?: string | null
   price: number
   paymentStatus?: $Enums.PaymentStatus
   orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  assets?: Prisma.OrderAssetUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutPackageInput = {
@@ -808,32 +995,46 @@ export type OrderUpdateManyWithWhereWithoutPackageInput = {
 
 export type OrderCreateWithoutWebsiteInput = {
   id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
   customerName: string
   customerWhatsapp: string
   occasion: string
+  packageTier?: string
   price: number
   paymentStatus?: $Enums.PaymentStatus
   orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   template?: Prisma.TemplateCreateNestedOneWithoutOrdersInput
   package?: Prisma.PackageCreateNestedOneWithoutOrdersInput
+  assets?: Prisma.OrderAssetCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutWebsiteInput = {
   id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
   customerName: string
   customerWhatsapp: string
   occasion: string
   templateId?: string | null
   packageId?: string | null
+  packageTier?: string
   price: number
   paymentStatus?: $Enums.PaymentStatus
   orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  assets?: Prisma.OrderAssetUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutWebsiteInput = {
@@ -841,37 +1042,181 @@ export type OrderCreateOrConnectWithoutWebsiteInput = {
   create: Prisma.XOR<Prisma.OrderCreateWithoutWebsiteInput, Prisma.OrderUncheckedCreateWithoutWebsiteInput>
 }
 
-export type OrderCreateManyWebsiteInputEnvelope = {
-  data: Prisma.OrderCreateManyWebsiteInput | Prisma.OrderCreateManyWebsiteInput[]
-  skipDuplicates?: boolean
-}
-
-export type OrderUpsertWithWhereUniqueWithoutWebsiteInput = {
-  where: Prisma.OrderWhereUniqueInput
+export type OrderUpsertWithoutWebsiteInput = {
   update: Prisma.XOR<Prisma.OrderUpdateWithoutWebsiteInput, Prisma.OrderUncheckedUpdateWithoutWebsiteInput>
   create: Prisma.XOR<Prisma.OrderCreateWithoutWebsiteInput, Prisma.OrderUncheckedCreateWithoutWebsiteInput>
+  where?: Prisma.OrderWhereInput
 }
 
-export type OrderUpdateWithWhereUniqueWithoutWebsiteInput = {
-  where: Prisma.OrderWhereUniqueInput
+export type OrderUpdateToOneWithWhereWithoutWebsiteInput = {
+  where?: Prisma.OrderWhereInput
   data: Prisma.XOR<Prisma.OrderUpdateWithoutWebsiteInput, Prisma.OrderUncheckedUpdateWithoutWebsiteInput>
 }
 
-export type OrderUpdateManyWithWhereWithoutWebsiteInput = {
-  where: Prisma.OrderScalarWhereInput
-  data: Prisma.XOR<Prisma.OrderUpdateManyMutationInput, Prisma.OrderUncheckedUpdateManyWithoutWebsiteInput>
+export type OrderUpdateWithoutWebsiteInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerName?: Prisma.StringFieldUpdateOperationsInput | string
+  customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
+  occasion?: Prisma.StringFieldUpdateOperationsInput | string
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
+  price?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  template?: Prisma.TemplateUpdateOneWithoutOrdersNestedInput
+  package?: Prisma.PackageUpdateOneWithoutOrdersNestedInput
+  assets?: Prisma.OrderAssetUpdateManyWithoutOrderNestedInput
 }
 
-export type OrderCreateManyTemplateInput = {
+export type OrderUncheckedUpdateWithoutWebsiteInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerName?: Prisma.StringFieldUpdateOperationsInput | string
+  customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
+  occasion?: Prisma.StringFieldUpdateOperationsInput | string
+  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  packageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
+  price?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  assets?: Prisma.OrderAssetUncheckedUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderCreateWithoutAssetsInput = {
   id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
   customerName: string
   customerWhatsapp: string
   occasion: string
+  packageTier?: string
+  price: number
+  paymentStatus?: $Enums.PaymentStatus
+  orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
+  notes?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  template?: Prisma.TemplateCreateNestedOneWithoutOrdersInput
+  package?: Prisma.PackageCreateNestedOneWithoutOrdersInput
+  website?: Prisma.WebsiteCreateNestedOneWithoutOrderInput
+}
+
+export type OrderUncheckedCreateWithoutAssetsInput = {
+  id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
+  customerName: string
+  customerWhatsapp: string
+  occasion: string
+  templateId?: string | null
   packageId?: string | null
+  packageTier?: string
   websiteId?: string | null
   price: number
   paymentStatus?: $Enums.PaymentStatus
   orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
+  notes?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type OrderCreateOrConnectWithoutAssetsInput = {
+  where: Prisma.OrderWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrderCreateWithoutAssetsInput, Prisma.OrderUncheckedCreateWithoutAssetsInput>
+}
+
+export type OrderUpsertWithoutAssetsInput = {
+  update: Prisma.XOR<Prisma.OrderUpdateWithoutAssetsInput, Prisma.OrderUncheckedUpdateWithoutAssetsInput>
+  create: Prisma.XOR<Prisma.OrderCreateWithoutAssetsInput, Prisma.OrderUncheckedCreateWithoutAssetsInput>
+  where?: Prisma.OrderWhereInput
+}
+
+export type OrderUpdateToOneWithWhereWithoutAssetsInput = {
+  where?: Prisma.OrderWhereInput
+  data: Prisma.XOR<Prisma.OrderUpdateWithoutAssetsInput, Prisma.OrderUncheckedUpdateWithoutAssetsInput>
+}
+
+export type OrderUpdateWithoutAssetsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerName?: Prisma.StringFieldUpdateOperationsInput | string
+  customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
+  occasion?: Prisma.StringFieldUpdateOperationsInput | string
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
+  price?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  template?: Prisma.TemplateUpdateOneWithoutOrdersNestedInput
+  package?: Prisma.PackageUpdateOneWithoutOrdersNestedInput
+  website?: Prisma.WebsiteUpdateOneWithoutOrderNestedInput
+}
+
+export type OrderUncheckedUpdateWithoutAssetsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerName?: Prisma.StringFieldUpdateOperationsInput | string
+  customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
+  occasion?: Prisma.StringFieldUpdateOperationsInput | string
+  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  packageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  price?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type OrderCreateManyTemplateInput = {
+  id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
+  customerName: string
+  customerWhatsapp: string
+  occasion: string
+  packageId?: string | null
+  packageTier?: string
+  websiteId?: string | null
+  price: number
+  paymentStatus?: $Enums.PaymentStatus
+  orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -879,44 +1224,64 @@ export type OrderCreateManyTemplateInput = {
 
 export type OrderUpdateWithoutTemplateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
   occasion?: Prisma.StringFieldUpdateOperationsInput | string
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
   price?: Prisma.IntFieldUpdateOperationsInput | number
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   package?: Prisma.PackageUpdateOneWithoutOrdersNestedInput
-  website?: Prisma.WebsiteUpdateOneWithoutOrdersNestedInput
+  website?: Prisma.WebsiteUpdateOneWithoutOrderNestedInput
+  assets?: Prisma.OrderAssetUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutTemplateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
   occasion?: Prisma.StringFieldUpdateOperationsInput | string
   packageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
   websiteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  assets?: Prisma.OrderAssetUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateManyWithoutTemplateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
   occasion?: Prisma.StringFieldUpdateOperationsInput | string
   packageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
   websiteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -924,14 +1289,20 @@ export type OrderUncheckedUpdateManyWithoutTemplateInput = {
 
 export type OrderCreateManyPackageInput = {
   id?: string
+  submissionToken?: string
+  desiredSlug?: string | null
   customerName: string
   customerWhatsapp: string
   occasion: string
   templateId?: string | null
+  packageTier?: string
   websiteId?: string | null
   price: number
   paymentStatus?: $Enums.PaymentStatus
   orderStatus?: $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: number
+  allowCustomAudio?: boolean
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -939,141 +1310,144 @@ export type OrderCreateManyPackageInput = {
 
 export type OrderUpdateWithoutPackageInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
   occasion?: Prisma.StringFieldUpdateOperationsInput | string
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
   price?: Prisma.IntFieldUpdateOperationsInput | number
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   template?: Prisma.TemplateUpdateOneWithoutOrdersNestedInput
-  website?: Prisma.WebsiteUpdateOneWithoutOrdersNestedInput
+  website?: Prisma.WebsiteUpdateOneWithoutOrderNestedInput
+  assets?: Prisma.OrderAssetUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutPackageInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
   occasion?: Prisma.StringFieldUpdateOperationsInput | string
   templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
   websiteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  assets?: Prisma.OrderAssetUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateManyWithoutPackageInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionToken?: Prisma.StringFieldUpdateOperationsInput | string
+  desiredSlug?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
   occasion?: Prisma.StringFieldUpdateOperationsInput | string
   templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  packageTier?: Prisma.StringFieldUpdateOperationsInput | string
   websiteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  submissionData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  maxPhotos?: Prisma.IntFieldUpdateOperationsInput | number
+  allowCustomAudio?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
-export type OrderCreateManyWebsiteInput = {
-  id?: string
-  customerName: string
-  customerWhatsapp: string
-  occasion: string
-  templateId?: string | null
-  packageId?: string | null
-  price: number
-  paymentStatus?: $Enums.PaymentStatus
-  orderStatus?: $Enums.OrderStatus
-  notes?: string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
+
+/**
+ * Count Type OrderCountOutputType
+ */
+
+export type OrderCountOutputType = {
+  assets: number
 }
 
-export type OrderUpdateWithoutWebsiteInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  customerName?: Prisma.StringFieldUpdateOperationsInput | string
-  customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
-  occasion?: Prisma.StringFieldUpdateOperationsInput | string
-  price?: Prisma.IntFieldUpdateOperationsInput | number
-  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
-  orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
-  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  template?: Prisma.TemplateUpdateOneWithoutOrdersNestedInput
-  package?: Prisma.PackageUpdateOneWithoutOrdersNestedInput
+export type OrderCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  assets?: boolean | OrderCountOutputTypeCountAssetsArgs
 }
 
-export type OrderUncheckedUpdateWithoutWebsiteInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  customerName?: Prisma.StringFieldUpdateOperationsInput | string
-  customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
-  occasion?: Prisma.StringFieldUpdateOperationsInput | string
-  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  packageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  price?: Prisma.IntFieldUpdateOperationsInput | number
-  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
-  orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
-  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+/**
+ * OrderCountOutputType without action
+ */
+export type OrderCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OrderCountOutputType
+   */
+  select?: Prisma.OrderCountOutputTypeSelect<ExtArgs> | null
 }
 
-export type OrderUncheckedUpdateManyWithoutWebsiteInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  customerName?: Prisma.StringFieldUpdateOperationsInput | string
-  customerWhatsapp?: Prisma.StringFieldUpdateOperationsInput | string
-  occasion?: Prisma.StringFieldUpdateOperationsInput | string
-  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  packageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  price?: Prisma.IntFieldUpdateOperationsInput | number
-  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
-  orderStatus?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
-  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+/**
+ * OrderCountOutputType without action
+ */
+export type OrderCountOutputTypeCountAssetsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OrderAssetWhereInput
 }
-
 
 
 export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  submissionToken?: boolean
+  desiredSlug?: boolean
   customerName?: boolean
   customerWhatsapp?: boolean
   occasion?: boolean
   templateId?: boolean
   packageId?: boolean
+  packageTier?: boolean
   websiteId?: boolean
   price?: boolean
   paymentStatus?: boolean
   orderStatus?: boolean
+  submissionData?: boolean
+  maxPhotos?: boolean
+  allowCustomAudio?: boolean
   notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   template?: boolean | Prisma.Order$templateArgs<ExtArgs>
   package?: boolean | Prisma.Order$packageArgs<ExtArgs>
   website?: boolean | Prisma.Order$websiteArgs<ExtArgs>
+  assets?: boolean | Prisma.Order$assetsArgs<ExtArgs>
+  _count?: boolean | Prisma.OrderCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
 
 export type OrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  submissionToken?: boolean
+  desiredSlug?: boolean
   customerName?: boolean
   customerWhatsapp?: boolean
   occasion?: boolean
   templateId?: boolean
   packageId?: boolean
+  packageTier?: boolean
   websiteId?: boolean
   price?: boolean
   paymentStatus?: boolean
   orderStatus?: boolean
+  submissionData?: boolean
+  maxPhotos?: boolean
+  allowCustomAudio?: boolean
   notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1084,15 +1458,21 @@ export type OrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 
 export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  submissionToken?: boolean
+  desiredSlug?: boolean
   customerName?: boolean
   customerWhatsapp?: boolean
   occasion?: boolean
   templateId?: boolean
   packageId?: boolean
+  packageTier?: boolean
   websiteId?: boolean
   price?: boolean
   paymentStatus?: boolean
   orderStatus?: boolean
+  submissionData?: boolean
+  maxPhotos?: boolean
+  allowCustomAudio?: boolean
   notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1103,25 +1483,33 @@ export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 
 export type OrderSelectScalar = {
   id?: boolean
+  submissionToken?: boolean
+  desiredSlug?: boolean
   customerName?: boolean
   customerWhatsapp?: boolean
   occasion?: boolean
   templateId?: boolean
   packageId?: boolean
+  packageTier?: boolean
   websiteId?: boolean
   price?: boolean
   paymentStatus?: boolean
   orderStatus?: boolean
+  submissionData?: boolean
+  maxPhotos?: boolean
+  allowCustomAudio?: boolean
   notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "customerName" | "customerWhatsapp" | "occasion" | "templateId" | "packageId" | "websiteId" | "price" | "paymentStatus" | "orderStatus" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "submissionToken" | "desiredSlug" | "customerName" | "customerWhatsapp" | "occasion" | "templateId" | "packageId" | "packageTier" | "websiteId" | "price" | "paymentStatus" | "orderStatus" | "submissionData" | "maxPhotos" | "allowCustomAudio" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   template?: boolean | Prisma.Order$templateArgs<ExtArgs>
   package?: boolean | Prisma.Order$packageArgs<ExtArgs>
   website?: boolean | Prisma.Order$websiteArgs<ExtArgs>
+  assets?: boolean | Prisma.Order$assetsArgs<ExtArgs>
+  _count?: boolean | Prisma.OrderCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type OrderIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   template?: boolean | Prisma.Order$templateArgs<ExtArgs>
@@ -1140,18 +1528,25 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     template: Prisma.$TemplatePayload<ExtArgs> | null
     package: Prisma.$PackagePayload<ExtArgs> | null
     website: Prisma.$WebsitePayload<ExtArgs> | null
+    assets: Prisma.$OrderAssetPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
+    submissionToken: string
+    desiredSlug: string | null
     customerName: string
     customerWhatsapp: string
     occasion: string
     templateId: string | null
     packageId: string | null
+    packageTier: string
     websiteId: string | null
     price: number
     paymentStatus: $Enums.PaymentStatus
     orderStatus: $Enums.OrderStatus
+    submissionData: runtime.JsonValue | null
+    maxPhotos: number
+    allowCustomAudio: boolean
     notes: string | null
     createdAt: Date
     updatedAt: Date
@@ -1552,6 +1947,7 @@ export interface Prisma__OrderClient<T, Null = never, ExtArgs extends runtime.Ty
   template<T extends Prisma.Order$templateArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$templateArgs<ExtArgs>>): Prisma.Prisma__TemplateClient<runtime.Types.Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   package<T extends Prisma.Order$packageArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$packageArgs<ExtArgs>>): Prisma.Prisma__PackageClient<runtime.Types.Result.GetResult<Prisma.$PackagePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   website<T extends Prisma.Order$websiteArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$websiteArgs<ExtArgs>>): Prisma.Prisma__WebsiteClient<runtime.Types.Result.GetResult<Prisma.$WebsitePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  assets<T extends Prisma.Order$assetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$assetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrderAssetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1582,15 +1978,21 @@ export interface Prisma__OrderClient<T, Null = never, ExtArgs extends runtime.Ty
  */
 export interface OrderFieldRefs {
   readonly id: Prisma.FieldRef<"Order", 'String'>
+  readonly submissionToken: Prisma.FieldRef<"Order", 'String'>
+  readonly desiredSlug: Prisma.FieldRef<"Order", 'String'>
   readonly customerName: Prisma.FieldRef<"Order", 'String'>
   readonly customerWhatsapp: Prisma.FieldRef<"Order", 'String'>
   readonly occasion: Prisma.FieldRef<"Order", 'String'>
   readonly templateId: Prisma.FieldRef<"Order", 'String'>
   readonly packageId: Prisma.FieldRef<"Order", 'String'>
+  readonly packageTier: Prisma.FieldRef<"Order", 'String'>
   readonly websiteId: Prisma.FieldRef<"Order", 'String'>
   readonly price: Prisma.FieldRef<"Order", 'Int'>
   readonly paymentStatus: Prisma.FieldRef<"Order", 'PaymentStatus'>
   readonly orderStatus: Prisma.FieldRef<"Order", 'OrderStatus'>
+  readonly submissionData: Prisma.FieldRef<"Order", 'Json'>
+  readonly maxPhotos: Prisma.FieldRef<"Order", 'Int'>
+  readonly allowCustomAudio: Prisma.FieldRef<"Order", 'Boolean'>
   readonly notes: Prisma.FieldRef<"Order", 'String'>
   readonly createdAt: Prisma.FieldRef<"Order", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Order", 'DateTime'>
@@ -2049,6 +2451,30 @@ export type Order$websiteArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    */
   include?: Prisma.WebsiteInclude<ExtArgs> | null
   where?: Prisma.WebsiteWhereInput
+}
+
+/**
+ * Order.assets
+ */
+export type Order$assetsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OrderAsset
+   */
+  select?: Prisma.OrderAssetSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OrderAsset
+   */
+  omit?: Prisma.OrderAssetOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrderAssetInclude<ExtArgs> | null
+  where?: Prisma.OrderAssetWhereInput
+  orderBy?: Prisma.OrderAssetOrderByWithRelationInput | Prisma.OrderAssetOrderByWithRelationInput[]
+  cursor?: Prisma.OrderAssetWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OrderAssetScalarFieldEnum | Prisma.OrderAssetScalarFieldEnum[]
 }
 
 /**

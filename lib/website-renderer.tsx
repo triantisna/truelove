@@ -51,7 +51,10 @@ import Proposal02 from '@/components/templates/proposal/proposal-02';
 import Proposal03 from '@/components/templates/proposal/proposal-03';
 import Proposal04 from '@/components/templates/proposal/proposal-04';
 import Proposal05 from '@/components/templates/proposal/proposal-05';
+import Proposal06 from '@/components/templates/proposal/proposal-06';
 
+import { MusicConfigProvider } from '@/components/motion/MusicConfigContext';
+import { parseTimestampToSeconds } from '@/lib/audio-timestamp';
 import type { WebsiteRecord } from '@/types/website';
 
 const rendererMap = {
@@ -102,6 +105,7 @@ const rendererMap = {
   'proposal-03': Proposal03,
   'proposal-04': Proposal04,
   'proposal-05': Proposal05,
+  'proposal-06': Proposal06,
 };
 
 export function WebsiteRenderer({ website }: { website: WebsiteRecord }) {
@@ -124,5 +128,14 @@ export function WebsiteRenderer({ website }: { website: WebsiteRecord }) {
     );
   }
 
-  return <Template website={website} />;
+  const musicStartTime = parseTimestampToSeconds(
+    website.musicStartTime ??
+      (website.content?.musicStartTime as string | number | null | undefined),
+  );
+
+  return (
+    <MusicConfigProvider startTime={musicStartTime}>
+      <Template website={website} />
+    </MusicConfigProvider>
+  );
 }

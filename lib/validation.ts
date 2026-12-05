@@ -4,6 +4,7 @@ import {
   getPackageById,
   isTemplateFieldAllowed,
 } from '@/lib/package-permissions';
+import { isReservedSlug } from '@/lib/slug';
 import type { PackageDefinition } from '@/types/package';
 
 /**
@@ -128,11 +129,21 @@ export const websiteInputSchema = z
     eventDate: z.string().optional().nullable(),
     musicId: z.string().optional().nullable(),
     musicUrl: z.string().url().optional().nullable().or(z.literal('')),
+    musicStartTime: z.number().int().min(0).max(36000).optional().default(0),
     theme: z.string().max(40).optional().default('romantic'),
     content: z.record(z.string(), jsonValueSchema).optional().default({}),
     status: z.enum(['draft', 'preview', 'published']).default('draft'),
   })
   .superRefine((input, context) => {
+    if (isReservedSlug(input.slug)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['slug'],
+        message: 'Slug tidak boleh menggunakan alamat sistem (reserved word).',
+      });
+      return;
+    }
+
     if (!getTemplateById(input.templateId)) {
       context.addIssue({
         code: 'custom',

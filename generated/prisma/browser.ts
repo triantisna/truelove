@@ -43,10 +43,20 @@ export type WebsiteMedia = Prisma.WebsiteMediaModel
  */
 export type Music = Prisma.MusicModel
 /**
+ * Model AudioAsset
+ * 
+ */
+export type AudioAsset = Prisma.AudioAssetModel
+/**
  * Model Order
  * 
  */
 export type Order = Prisma.OrderModel
+/**
+ * Model OrderAsset
+ * 
+ */
+export type OrderAsset = Prisma.OrderAssetModel
 /**
  * Model User
  * 

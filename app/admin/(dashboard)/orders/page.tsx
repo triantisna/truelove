@@ -16,6 +16,24 @@ const dateFormatter = new Intl.DateTimeFormat('id-ID', {
   timeStyle: 'short',
 });
 
+function getOrderMusicRequest(submissionData: unknown): string | null {
+  if (
+    typeof submissionData !== 'object' ||
+    submissionData === null ||
+    Array.isArray(submissionData)
+  ) {
+    return null;
+  }
+  const record = submissionData as Record<string, unknown>;
+  if (
+    typeof record.musicRequestText === 'string' &&
+    record.musicRequestText.trim()
+  ) {
+    return record.musicRequestText.trim();
+  }
+  return null;
+}
+
 export default async function OrdersPage() {
   if (!prisma) {
     throw new Error('DATABASE_NOT_CONFIGURED');
@@ -27,6 +45,23 @@ export default async function OrdersPage() {
     },
     include: {
       package: true,
+      template: {
+        select: {
+          name: true,
+          key: true,
+        },
+      },
+      website: {
+        select: {
+          id: true,
+          slug: true,
+        },
+      },
+      _count: {
+        select: {
+          assets: true,
+        },
+      },
     },
   });
 
@@ -36,7 +71,10 @@ export default async function OrdersPage() {
         <div>
           <p className="eyebrow">SALES</p>
           <h1>Orders</h1>
-          <p>Review customer orders and their current status.</p>
+          <p>
+            Konfirmasi pembayaran, kirim link pengisian data mandiri ke pembeli,
+            dan pantau progres pesanan.
+          </p>
         </div>
         <Link className="button primary" href="/admin/orders/create">
           + Tambah Manual
@@ -62,8 +100,41 @@ export default async function OrdersPage() {
                 <strong>{order.customerName}</strong>
                 <small>{order.customerWhatsapp}</small>
               </div>
-              <span>{order.occasion}</span>
-              <span>{order.package?.name ?? '—'}</span>
+              <div>
+                <span>{order.occasion}</span>
+                {order.template?.name ? (
+                  <small style={{ display: 'block', opacity: 0.72 }}>
+                    {order.template.name}
+                  </small>
+                ) : null}
+                {order.website?.slug || order.desiredSlug ? (
+                  <small style={{ display: 'block', opacity: 0.72 }}>
+                    /{order.website?.slug || order.desiredSlug}
+                  </small>
+                ) : null}
+                {getOrderMusicRequest(order.submissionData) ? (
+                  <small
+                    style={{
+                      display: 'block',
+                      marginTop: '4px',
+                      color: '#6c4f1d',
+                      fontWeight: 600,
+                    }}
+                  >
+                    🎵 {getOrderMusicRequest(order.submissionData)}
+                  </small>
+                ) : null}
+              </div>
+              <div>
+                <span>{order.package?.name ?? order.packageTier}</span>
+                <small style={{ display: 'block', opacity: 0.72 }}>
+                  Maks. {order.maxPhotos} foto
+                  {order.allowCustomAudio ? ' · Audio' : ''}
+                  {order._count.assets > 0
+                    ? ` (${order._count.assets} diunggah)`
+                    : ''}
+                </small>
+              </div>
               <strong>{rupiah.format(order.price)}</strong>
               <div className="order-statuses">
                 <span
@@ -75,17 +146,22 @@ export default async function OrdersPage() {
                 </span>
                 <span
                   className={`badge ${
-                    order.orderStatus === 'COMPLETED' ? 'active' : 'status'
+                    order.orderStatus === 'COMPLETED' ||
+                    order.orderStatus === 'SUBMITTED'
+                      ? 'active'
+                      : 'status'
                   }`}
                 >
                   {order.orderStatus}
                 </span>
               </div>
-              {order.paymentStatus === 'UNPAID' ? (
-                <OrderActions orderId={order.id} />
-              ) : (
-                <span className="muted-action">—</span>
-              )}
+              <OrderActions
+                orderId={order.id}
+                submissionToken={order.submissionToken}
+                paymentStatus={order.paymentStatus}
+                orderStatus={order.orderStatus}
+                websiteId={order.websiteId}
+              />
             </div>
           ))}
 

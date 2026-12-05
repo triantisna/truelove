@@ -1,0 +1,4 @@
+-- Add self-service workflow statuses to OrderStatus enum
+ALTER TYPE "OrderStatus" ADD VALUE IF NOT EXISTS 'PENDING_PAYMENT';
+ALTER TYPE "OrderStatus" ADD VALUE IF NOT EXISTS 'PAID_AWAITING_SUBMISSION';
+ALTER TYPE "OrderStatus" ADD VALUE IF NOT EXISTS 'SUBMITTED';

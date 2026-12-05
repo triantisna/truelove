@@ -51,6 +51,7 @@ export function enforcePackagePermissions<
     message?: string;
     musicId?: string | null;
     musicUrl?: string | null;
+    musicStartTime?: number;
     content?: Record<string, any>;
   },
 >(input: T): T {
@@ -69,6 +70,7 @@ export function enforcePackagePermissions<
   if (!pkg.allowMusic) {
     delete sanitizedContent.backgroundMusic;
     delete sanitizedContent.music;
+    delete sanitizedContent.musicStartTime;
 
     for (const [key, field] of schemaFieldsByKey.entries()) {
       if (field.type === 'music') {
@@ -98,6 +100,7 @@ export function enforcePackagePermissions<
     message: pkg.allowText ? (input.message ?? '') : '',
     musicId: pkg.allowMusic ? (input.musicId ?? null) : null,
     musicUrl: pkg.allowMusic ? (input.musicUrl ?? '') : '',
+    musicStartTime: pkg.allowMusic ? (input.musicStartTime ?? 0) : 0,
     content: sanitizedContent,
   };
 }

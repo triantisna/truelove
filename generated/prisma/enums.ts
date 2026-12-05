@@ -50,8 +50,11 @@ export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
 
 export const OrderStatus = {
   NEW: 'NEW',
+  PENDING_PAYMENT: 'PENDING_PAYMENT',
   WAITING_PAYMENT: 'WAITING_PAYMENT',
   PAID: 'PAID',
+  PAID_AWAITING_SUBMISSION: 'PAID_AWAITING_SUBMISSION',
+  SUBMITTED: 'SUBMITTED',
   PROCESSING: 'PROCESSING',
   REVISION: 'REVISION',
   COMPLETED: 'COMPLETED',

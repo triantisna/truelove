@@ -4,7 +4,11 @@ import { z } from 'zod';
 import { auth } from '@/auth';
 import { packages } from '@/config/packages';
 import { getTemplateById } from '@/config/templates';
-import type { PaymentStatus } from '@/generated/prisma/enums';
+import type { OrderStatus, PaymentStatus } from '@/generated/prisma/enums';
+import {
+  generateSubmissionToken,
+  resolvePackageQuota,
+} from '@/lib/order-submission';
 import { prisma } from '@/lib/prisma';
 
 const PREMIUM_TEMPLATE_FEE = 20_000;
@@ -50,6 +54,7 @@ export async function POST(request: Request) {
         id: true,
         key: true,
         price: true,
+        allowMusic: true,
       },
     });
 
@@ -104,15 +109,30 @@ export async function POST(request: Request) {
     const finalPaymentStatus: PaymentStatus =
       isAdmin && input.paymentStatus ? input.paymentStatus : 'UNPAID';
 
+    const finalOrderStatus: OrderStatus =
+      finalPaymentStatus === 'PAID'
+        ? 'PAID_AWAITING_SUBMISSION'
+        : 'PENDING_PAYMENT';
+
+    const quota = resolvePackageQuota(
+      packageRecord.key,
+      packageRecord.allowMusic,
+    );
+
     const order = await prisma.order.create({
       data: {
+        submissionToken: generateSubmissionToken(),
         customerName: input.customerName,
         customerWhatsapp: input.customerWhatsapp,
         occasion: input.occasion,
         templateId: resolvedTemplateId,
         packageId: packageRecord.id,
+        packageTier: quota.packageTier,
+        maxPhotos: quota.maxPhotos,
+        allowCustomAudio: quota.allowCustomAudio,
         price: finalPrice,
         paymentStatus: finalPaymentStatus,
+        orderStatus: finalOrderStatus,
         notes: input.notes ?? null,
       },
     });

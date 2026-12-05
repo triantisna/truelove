@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation';
 
 import EditWebsiteForm from '@/components/admin/EditWebsiteForm';
-
+import { parseTimestampToSeconds } from '@/lib/audio-timestamp';
+import { prisma } from '@/lib/prisma';
 import { getWebsiteById } from '@/lib/websites';
 
 type PageProps = {
@@ -10,14 +11,70 @@ type PageProps = {
   }>;
 };
 
+function extractOrderMusicRequest(submissionData: unknown): string | null {
+  if (
+    typeof submissionData !== 'object' ||
+    submissionData === null ||
+    Array.isArray(submissionData)
+  ) {
+    return null;
+  }
+
+  const record = submissionData as Record<string, unknown>;
+  const direct =
+    typeof record.musicRequestText === 'string'
+      ? record.musicRequestText.trim()
+      : '';
+  if (direct) return direct;
+
+  const legacyNote =
+    typeof record.audioRequestNote === 'string'
+      ? record.audioRequestNote.trim()
+      : '';
+  if (legacyNote) return legacyNote;
+
+  const rawBg =
+    typeof record.backgroundMusic === 'string'
+      ? record.backgroundMusic.trim()
+      : '';
+  if (rawBg && !/^https?:\/\//i.test(rawBg)) {
+    return rawBg;
+  }
+
+  return null;
+}
+
 export default async function EditWebsitePage({ params }: PageProps) {
   const { id } = await params;
 
-  const website = await getWebsiteById(id);
+  const [website, linkedOrder] = await Promise.all([
+    getWebsiteById(id),
+    prisma
+      ? prisma.order.findUnique({
+          where: { websiteId: id },
+          select: {
+            submissionData: true,
+          },
+        })
+      : Promise.resolve(null),
+  ]);
 
   if (!website) {
     notFound();
   }
+
+  const orderMusicRequestText = extractOrderMusicRequest(
+    linkedOrder?.submissionData,
+  );
+  const orderMusicStartTime =
+    linkedOrder?.submissionData &&
+    typeof linkedOrder.submissionData === 'object' &&
+    !Array.isArray(linkedOrder.submissionData)
+      ? parseTimestampToSeconds(
+          (linkedOrder.submissionData as Record<string, unknown>)
+            .musicStartTime as string | number | null | undefined,
+        )
+      : 0;
 
   return (
     <main>
@@ -31,7 +88,11 @@ export default async function EditWebsitePage({ params }: PageProps) {
         </div>
       </div>
 
-      <EditWebsiteForm website={website} />
+      <EditWebsiteForm
+        website={website}
+        orderMusicRequestText={orderMusicRequestText}
+        orderMusicStartTime={orderMusicStartTime}
+      />
     </main>
   );
 }

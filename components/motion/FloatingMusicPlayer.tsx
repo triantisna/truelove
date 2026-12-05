@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+import { useMusicConfig } from '@/components/motion/MusicConfigContext';
+import { parseTimestampToSeconds } from '@/lib/audio-timestamp';
+
 function normalizeAudioUrl(url?: string | null): string {
   if (typeof url !== 'string') return '';
   const trimmed = url.trim();
@@ -15,46 +18,81 @@ function normalizeAudioUrl(url?: string | null): string {
 export default function FloatingMusicPlayer({
   url,
   isOpened,
+  musicStartTime,
 }: {
   url?: string | null;
   isOpened: boolean;
+  musicStartTime?: number;
 }) {
+  const { startTime: contextStartTime } = useMusicConfig();
+  const effectiveStartTime = useMemo(
+    () => parseTimestampToSeconds(musicStartTime ?? contextStartTime),
+    [musicStartTime, contextStartTime],
+  );
+
   const validUrl = useMemo(() => normalizeAudioUrl(url), [url]);
   const audioRef = useRef<HTMLAudioElement>(null);
   const userPausedRef = useRef(false);
   const pendingAutoplayRef = useRef(false);
+  const hasAppliedInitialStartRef = useRef(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
 
-  const attemptPlay = useCallback(async (fromUserGesture = false) => {
-    const audio = audioRef.current;
-    if (!audio || !validUrl) return false;
-
-    try {
-      await audio.play();
-      pendingAutoplayRef.current = false;
-      setIsPlaying(true);
-      return true;
-    } catch (err) {
-      setIsPlaying(false);
-
-      const errorName = err instanceof Error ? err.name : '';
-      if (!fromUserGesture && errorName === 'NotAllowedError') {
-        pendingAutoplayRef.current = true;
-      } else {
-        pendingAutoplayRef.current = false;
-        console.warn('[FloatingMusicPlayer] Gagal memutar audio:', err);
+  const applyInitialStartTime = useCallback(
+    (audio: HTMLAudioElement | null) => {
+      if (!audio || hasAppliedInitialStartRef.current) return;
+      if (effectiveStartTime <= 0) {
+        hasAppliedInitialStartRef.current = true;
+        return;
       }
 
-      return false;
-    }
-  }, [validUrl]);
+      if (
+        Number.isFinite(audio.duration) &&
+        audio.duration > 0 &&
+        effectiveStartTime < audio.duration &&
+        audio.currentTime < 1
+      ) {
+        audio.currentTime = effectiveStartTime;
+        hasAppliedInitialStartRef.current = true;
+      }
+    },
+    [effectiveStartTime],
+  );
 
-  // Reset saat URL audio berubah & bersihkan saat unmount
+  const attemptPlay = useCallback(
+    async (fromUserGesture = false) => {
+      const audio = audioRef.current;
+      if (!audio || !validUrl) return false;
+
+      try {
+        applyInitialStartTime(audio);
+        await audio.play();
+        pendingAutoplayRef.current = false;
+        setIsPlaying(true);
+        return true;
+      } catch (err) {
+        setIsPlaying(false);
+
+        const errorName = err instanceof Error ? err.name : '';
+        if (!fromUserGesture && errorName === 'NotAllowedError') {
+          pendingAutoplayRef.current = true;
+        } else {
+          pendingAutoplayRef.current = false;
+          console.warn('[FloatingMusicPlayer] Gagal memutar audio:', err);
+        }
+
+        return false;
+      }
+    },
+    [validUrl, applyInitialStartTime],
+  );
+
+  // Reset saat URL audio atau waktu mulai berubah & bersihkan saat unmount
   useEffect(() => {
     const audio = audioRef.current;
     userPausedRef.current = false;
     pendingAutoplayRef.current = false;
+    hasAppliedInitialStartRef.current = false;
     setIsPlaying(false);
 
     if (audio && validUrl) {
@@ -66,7 +104,7 @@ export default function FloatingMusicPlayer({
         audio.pause();
       }
     };
-  }, [validUrl]);
+  }, [validUrl, effectiveStartTime]);
 
   // Otomatis putar saat kado dibuka (isOpened = true)
   useEffect(() => {
@@ -132,6 +170,7 @@ export default function FloatingMusicPlayer({
         loop
         preload="auto"
         playsInline
+        onLoadedMetadata={(event) => applyInitialStartTime(event.currentTarget)}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onEnded={() => setIsPlaying(false)}

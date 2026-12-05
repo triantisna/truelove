@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Velvet Starlight Vow Preview">
+  <defs>
+    <linearGradient id="velvetBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#140E24" />
+      <stop offset="55%" stop-color="#1D1235" />
+      <stop offset="100%" stop-color="#24163D" />
+    </linearGradient>
+    <radialGradient id="roseGlow" cx="78%" cy="22%" r="42%">
+      <stop offset="0%" stop-color="#F28482" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#F28482" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="goldGlow" cx="25%" cy="78%" r="45%">
+      <stop offset="0%" stop-color="#E9C46A" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#E9C46A" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="goldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F7E3AC" />
+      <stop offset="50%" stop-color="#E9C46A" />
+      <stop offset="100%" stop-color="#B98D38" />
+    </linearGradient>
+    <radialGradient id="waxGold" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FAEAAC" />
+      <stop offset="52%" stop-color="#E9C46A" />
+      <stop offset="100%" stop-color="#A87B28" />
+    </radialGradient>
+  </defs>
+
+  <!-- Midnight Velvet Backdrop -->
+  <rect width="1200" height="800" fill="url(#velvetBg)" />
+  <rect width="1200" height="800" fill="url(#roseGlow)" />
+  <rect width="1200" height="800" fill="url(#goldGlow)" />
+
+  <!-- Subtle Starfield -->
+  <g fill="#FDF8F2">
+    <circle cx="150" cy="120" r="2.2" opacity="0.7" />
+    <circle cx="290" cy="86" r="1.5" opacity="0.5" />
+    <circle cx="420" cy="140" r="1.8" opacity="0.65" />
+    <circle cx="780" cy="110" r="2" opacity="0.7" />
+    <circle cx="940" cy="175" r="2.4" opacity="0.8" />
+    <circle cx="1060" cy="125" r="1.6" opacity="0.55" />
+    <circle cx="1015" cy="590" r="2" opacity="0.65" />
+    <circle cx="195" cy="640" r="2.3" opacity="0.7" />
+    <circle cx="340" cy="700" r="1.5" opacity="0.5" />
+    <circle cx="885" cy="685" r="1.8" opacity="0.6" />
+  </g>
+
+  <!-- 4-Point Stars -->
+  <g fill="#E9C46A" opacity="0.85">
+    <path d="M235 205 L239 218 L252 222 L239 226 L235 239 L231 226 L218 222 L231 218 Z" />
+    <path d="M970 250 L973 261 L984 264 L973 267 L970 278 L967 267 L956 264 L967 261 Z" />
+    <path d="M1040 465 L1042.5 473 L1050 475.5 L1042.5 478 L1040 486 L1037.5 478 L1030 475.5 L1037.5 473 Z" />
+  </g>
+
+  <!-- Outer Frame -->
+  <rect x="64" y="54" width="1072" height="692" rx="28" fill="none" stroke="url(#goldStroke)" stroke-opacity="0.32" stroke-width="1.5" />
+  <rect x="78" y="68" width="1044" height="664" rx="22" fill="none" stroke="url(#goldStroke)" stroke-opacity="0.14" stroke-width="1" />
+
+  <!-- Velvet Envelope Card -->
+  <g transform="translate(320, 155)">
+    <rect x="0" y="0" width="560" height="330" rx="20" fill="#1B1130" stroke="url(#goldStroke)" stroke-opacity="0.55" stroke-width="2" />
+    <path d="M14 14 L280 184 L546 14" fill="none" stroke="url(#goldStroke)" stroke-opacity="0.5" stroke-width="1.8" />
+    <path d="M14 316 L215 170 M546 316 L345 170" fill="none" stroke="url(#goldStroke)" stroke-opacity="0.22" stroke-width="1.2" />
+
+    <!-- Starlight Wax Seal -->
+    <g transform="translate(280, 178)">
+      <circle cx="0" cy="0" r="50" fill="url(#waxGold)" opacity="0.24" />
+      <circle cx="0" cy="0" r="40" fill="url(#waxGold)" />
+      <circle cx="0" cy="0" r="32" fill="none" stroke="#140E24" stroke-opacity="0.3" stroke-width="1.5" />
+      <path d="M0 -18 L4.5 -4.5 L18 0 L4.5 4.5 L0 18 L-4.5 4.5 L-18 0 L-4.5 -4.5 Z" fill="#140E24" />
+    </g>
+  </g>
+
+  <!-- Typography -->
+  <text x="600" y="556" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="18" letter-spacing="6" fill="#E9C46A">
+    TRUELOVE · PREMIUM PROPOSAL
+  </text>
+  <text x="600" y="618" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="54" font-weight="600" fill="#FDF8F2">
+    Velvet Starlight Vow
+  </text>
+  <text x="600" y="664" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="24" fill="#F28482">
+    Satu Janji di Bawah Bintang
+  </text>
+</svg>

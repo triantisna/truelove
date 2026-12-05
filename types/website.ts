@@ -16,6 +16,7 @@ export interface WebsiteRecord {
     url: string;
   };
   musicUrl?: string;
+  musicStartTime?: number;
   theme?: string;
   status: WebsiteStatus;
   expiresAt?: string;

@@ -9,17 +9,26 @@ type PackageOption = {
   price: number;
 };
 
+type TemplateOption = {
+  id: string;
+  name: string;
+  category: string;
+};
+
 type ManualOrderFormProps = {
   packages: PackageOption[];
+  templates?: TemplateOption[];
 };
 
 export default function ManualOrderForm({
   packages,
+  templates = [],
 }: ManualOrderFormProps) {
   const router = useRouter();
   const [customerName, setCustomerName] = useState('');
   const [customerWhatsapp, setCustomerWhatsapp] = useState('');
   const [occasion, setOccasion] = useState('');
+  const [templateId, setTemplateId] = useState('');
   const [packageId, setPackageId] = useState(packages[0]?.id ?? '');
   const [price, setPrice] = useState(String(packages[0]?.price ?? ''));
   const [paymentStatus, setPaymentStatus] = useState<'UNPAID' | 'PAID'>(
@@ -51,6 +60,7 @@ export default function ManualOrderForm({
           customerName,
           customerWhatsapp,
           occasion,
+          templateId: templateId || undefined,
           packageId,
           price: Number(price),
           paymentStatus,
@@ -99,6 +109,20 @@ export default function ManualOrderForm({
           value={occasion}
           onChange={(event) => setOccasion(event.target.value)}
         />
+      </label>
+      <label>
+        Template (Opsional)
+        <select
+          value={templateId}
+          onChange={(event) => setTemplateId(event.target.value)}
+        >
+          <option value="">Belum ditentukan</option>
+          {templates.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name} ({item.category})
+            </option>
+          ))}
+        </select>
       </label>
       <label>
         Package

@@ -10,19 +10,34 @@ export default async function CreateManualOrderPage() {
     throw new Error('DATABASE_NOT_CONFIGURED');
   }
 
-  const packages = await prisma.package.findMany({
-    where: {
-      active: true,
-    },
-    select: {
-      id: true,
-      name: true,
-      price: true,
-    },
-    orderBy: {
-      sortOrder: 'asc',
-    },
-  });
+  const [packages, templates] = await Promise.all([
+    prisma.package.findMany({
+      where: {
+        active: true,
+      },
+      select: {
+        id: true,
+        name: true,
+        price: true,
+      },
+      orderBy: {
+        sortOrder: 'asc',
+      },
+    }),
+    prisma.template.findMany({
+      where: {
+        status: 'ACTIVE',
+      },
+      select: {
+        id: true,
+        name: true,
+        category: true,
+      },
+      orderBy: {
+        sortOrder: 'asc',
+      },
+    }),
+  ]);
 
   return (
     <main>
@@ -37,7 +52,7 @@ export default async function CreateManualOrderPage() {
         </Link>
       </div>
       <section className="admin-panel">
-        <ManualOrderForm packages={packages} />
+        <ManualOrderForm packages={packages} templates={templates} />
       </section>
     </main>
   );

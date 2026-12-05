@@ -234,7 +234,7 @@ export type WebsiteWhereInput = {
   package?: Prisma.XOR<Prisma.PackageScalarRelationFilter, Prisma.PackageWhereInput>
   music?: Prisma.XOR<Prisma.MusicNullableScalarRelationFilter, Prisma.MusicWhereInput> | null
   media?: Prisma.WebsiteMediaListRelationFilter
-  orders?: Prisma.OrderListRelationFilter
+  order?: Prisma.XOR<Prisma.OrderNullableScalarRelationFilter, Prisma.OrderWhereInput> | null
 }
 
 export type WebsiteOrderByWithRelationInput = {
@@ -254,7 +254,7 @@ export type WebsiteOrderByWithRelationInput = {
   package?: Prisma.PackageOrderByWithRelationInput
   music?: Prisma.MusicOrderByWithRelationInput
   media?: Prisma.WebsiteMediaOrderByRelationAggregateInput
-  orders?: Prisma.OrderOrderByRelationAggregateInput
+  order?: Prisma.OrderOrderByWithRelationInput
 }
 
 export type WebsiteWhereUniqueInput = Prisma.AtLeast<{
@@ -277,7 +277,7 @@ export type WebsiteWhereUniqueInput = Prisma.AtLeast<{
   package?: Prisma.XOR<Prisma.PackageScalarRelationFilter, Prisma.PackageWhereInput>
   music?: Prisma.XOR<Prisma.MusicNullableScalarRelationFilter, Prisma.MusicWhereInput> | null
   media?: Prisma.WebsiteMediaListRelationFilter
-  orders?: Prisma.OrderListRelationFilter
+  order?: Prisma.XOR<Prisma.OrderNullableScalarRelationFilter, Prisma.OrderWhereInput> | null
 }, "id" | "slug">
 
 export type WebsiteOrderByWithAggregationInput = {
@@ -330,7 +330,7 @@ export type WebsiteCreateInput = {
   package: Prisma.PackageCreateNestedOneWithoutWebsitesInput
   music?: Prisma.MusicCreateNestedOneWithoutWebsitesInput
   media?: Prisma.WebsiteMediaCreateNestedManyWithoutWebsiteInput
-  orders?: Prisma.OrderCreateNestedManyWithoutWebsiteInput
+  order?: Prisma.OrderCreateNestedOneWithoutWebsiteInput
 }
 
 export type WebsiteUncheckedCreateInput = {
@@ -347,7 +347,7 @@ export type WebsiteUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   media?: Prisma.WebsiteMediaUncheckedCreateNestedManyWithoutWebsiteInput
-  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutWebsiteInput
+  order?: Prisma.OrderUncheckedCreateNestedOneWithoutWebsiteInput
 }
 
 export type WebsiteUpdateInput = {
@@ -364,7 +364,7 @@ export type WebsiteUpdateInput = {
   package?: Prisma.PackageUpdateOneRequiredWithoutWebsitesNestedInput
   music?: Prisma.MusicUpdateOneWithoutWebsitesNestedInput
   media?: Prisma.WebsiteMediaUpdateManyWithoutWebsiteNestedInput
-  orders?: Prisma.OrderUpdateManyWithoutWebsiteNestedInput
+  order?: Prisma.OrderUpdateOneWithoutWebsiteNestedInput
 }
 
 export type WebsiteUncheckedUpdateInput = {
@@ -381,7 +381,7 @@ export type WebsiteUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   media?: Prisma.WebsiteMediaUncheckedUpdateManyWithoutWebsiteNestedInput
-  orders?: Prisma.OrderUncheckedUpdateManyWithoutWebsiteNestedInput
+  order?: Prisma.OrderUncheckedUpdateOneWithoutWebsiteNestedInput
 }
 
 export type WebsiteCreateManyInput = {
@@ -635,20 +635,20 @@ export type WebsiteUncheckedUpdateManyWithoutMusicNestedInput = {
   deleteMany?: Prisma.WebsiteScalarWhereInput | Prisma.WebsiteScalarWhereInput[]
 }
 
-export type WebsiteCreateNestedOneWithoutOrdersInput = {
-  create?: Prisma.XOR<Prisma.WebsiteCreateWithoutOrdersInput, Prisma.WebsiteUncheckedCreateWithoutOrdersInput>
-  connectOrCreate?: Prisma.WebsiteCreateOrConnectWithoutOrdersInput
+export type WebsiteCreateNestedOneWithoutOrderInput = {
+  create?: Prisma.XOR<Prisma.WebsiteCreateWithoutOrderInput, Prisma.WebsiteUncheckedCreateWithoutOrderInput>
+  connectOrCreate?: Prisma.WebsiteCreateOrConnectWithoutOrderInput
   connect?: Prisma.WebsiteWhereUniqueInput
 }
 
-export type WebsiteUpdateOneWithoutOrdersNestedInput = {
-  create?: Prisma.XOR<Prisma.WebsiteCreateWithoutOrdersInput, Prisma.WebsiteUncheckedCreateWithoutOrdersInput>
-  connectOrCreate?: Prisma.WebsiteCreateOrConnectWithoutOrdersInput
-  upsert?: Prisma.WebsiteUpsertWithoutOrdersInput
+export type WebsiteUpdateOneWithoutOrderNestedInput = {
+  create?: Prisma.XOR<Prisma.WebsiteCreateWithoutOrderInput, Prisma.WebsiteUncheckedCreateWithoutOrderInput>
+  connectOrCreate?: Prisma.WebsiteCreateOrConnectWithoutOrderInput
+  upsert?: Prisma.WebsiteUpsertWithoutOrderInput
   disconnect?: Prisma.WebsiteWhereInput | boolean
   delete?: Prisma.WebsiteWhereInput | boolean
   connect?: Prisma.WebsiteWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.WebsiteUpdateToOneWithWhereWithoutOrdersInput, Prisma.WebsiteUpdateWithoutOrdersInput>, Prisma.WebsiteUncheckedUpdateWithoutOrdersInput>
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WebsiteUpdateToOneWithWhereWithoutOrderInput, Prisma.WebsiteUpdateWithoutOrderInput>, Prisma.WebsiteUncheckedUpdateWithoutOrderInput>
 }
 
 export type WebsiteCreateWithoutTemplateInput = {
@@ -664,7 +664,7 @@ export type WebsiteCreateWithoutTemplateInput = {
   package: Prisma.PackageCreateNestedOneWithoutWebsitesInput
   music?: Prisma.MusicCreateNestedOneWithoutWebsitesInput
   media?: Prisma.WebsiteMediaCreateNestedManyWithoutWebsiteInput
-  orders?: Prisma.OrderCreateNestedManyWithoutWebsiteInput
+  order?: Prisma.OrderCreateNestedOneWithoutWebsiteInput
 }
 
 export type WebsiteUncheckedCreateWithoutTemplateInput = {
@@ -680,7 +680,7 @@ export type WebsiteUncheckedCreateWithoutTemplateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   media?: Prisma.WebsiteMediaUncheckedCreateNestedManyWithoutWebsiteInput
-  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutWebsiteInput
+  order?: Prisma.OrderUncheckedCreateNestedOneWithoutWebsiteInput
 }
 
 export type WebsiteCreateOrConnectWithoutTemplateInput = {
@@ -740,7 +740,7 @@ export type WebsiteCreateWithoutPackageInput = {
   template: Prisma.TemplateCreateNestedOneWithoutWebsitesInput
   music?: Prisma.MusicCreateNestedOneWithoutWebsitesInput
   media?: Prisma.WebsiteMediaCreateNestedManyWithoutWebsiteInput
-  orders?: Prisma.OrderCreateNestedManyWithoutWebsiteInput
+  order?: Prisma.OrderCreateNestedOneWithoutWebsiteInput
 }
 
 export type WebsiteUncheckedCreateWithoutPackageInput = {
@@ -756,7 +756,7 @@ export type WebsiteUncheckedCreateWithoutPackageInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   media?: Prisma.WebsiteMediaUncheckedCreateNestedManyWithoutWebsiteInput
-  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutWebsiteInput
+  order?: Prisma.OrderUncheckedCreateNestedOneWithoutWebsiteInput
 }
 
 export type WebsiteCreateOrConnectWithoutPackageInput = {
@@ -798,7 +798,7 @@ export type WebsiteCreateWithoutMediaInput = {
   template: Prisma.TemplateCreateNestedOneWithoutWebsitesInput
   package: Prisma.PackageCreateNestedOneWithoutWebsitesInput
   music?: Prisma.MusicCreateNestedOneWithoutWebsitesInput
-  orders?: Prisma.OrderCreateNestedManyWithoutWebsiteInput
+  order?: Prisma.OrderCreateNestedOneWithoutWebsiteInput
 }
 
 export type WebsiteUncheckedCreateWithoutMediaInput = {
@@ -814,7 +814,7 @@ export type WebsiteUncheckedCreateWithoutMediaInput = {
   publishedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutWebsiteInput
+  order?: Prisma.OrderUncheckedCreateNestedOneWithoutWebsiteInput
 }
 
 export type WebsiteCreateOrConnectWithoutMediaInput = {
@@ -846,7 +846,7 @@ export type WebsiteUpdateWithoutMediaInput = {
   template?: Prisma.TemplateUpdateOneRequiredWithoutWebsitesNestedInput
   package?: Prisma.PackageUpdateOneRequiredWithoutWebsitesNestedInput
   music?: Prisma.MusicUpdateOneWithoutWebsitesNestedInput
-  orders?: Prisma.OrderUpdateManyWithoutWebsiteNestedInput
+  order?: Prisma.OrderUpdateOneWithoutWebsiteNestedInput
 }
 
 export type WebsiteUncheckedUpdateWithoutMediaInput = {
@@ -862,7 +862,7 @@ export type WebsiteUncheckedUpdateWithoutMediaInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  orders?: Prisma.OrderUncheckedUpdateManyWithoutWebsiteNestedInput
+  order?: Prisma.OrderUncheckedUpdateOneWithoutWebsiteNestedInput
 }
 
 export type WebsiteCreateWithoutMusicInput = {
@@ -878,7 +878,7 @@ export type WebsiteCreateWithoutMusicInput = {
   template: Prisma.TemplateCreateNestedOneWithoutWebsitesInput
   package: Prisma.PackageCreateNestedOneWithoutWebsitesInput
   media?: Prisma.WebsiteMediaCreateNestedManyWithoutWebsiteInput
-  orders?: Prisma.OrderCreateNestedManyWithoutWebsiteInput
+  order?: Prisma.OrderCreateNestedOneWithoutWebsiteInput
 }
 
 export type WebsiteUncheckedCreateWithoutMusicInput = {
@@ -894,7 +894,7 @@ export type WebsiteUncheckedCreateWithoutMusicInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   media?: Prisma.WebsiteMediaUncheckedCreateNestedManyWithoutWebsiteInput
-  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutWebsiteInput
+  order?: Prisma.OrderUncheckedCreateNestedOneWithoutWebsiteInput
 }
 
 export type WebsiteCreateOrConnectWithoutMusicInput = {
@@ -923,7 +923,7 @@ export type WebsiteUpdateManyWithWhereWithoutMusicInput = {
   data: Prisma.XOR<Prisma.WebsiteUpdateManyMutationInput, Prisma.WebsiteUncheckedUpdateManyWithoutMusicInput>
 }
 
-export type WebsiteCreateWithoutOrdersInput = {
+export type WebsiteCreateWithoutOrderInput = {
   id?: string
   slug: string
   content?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -939,7 +939,7 @@ export type WebsiteCreateWithoutOrdersInput = {
   media?: Prisma.WebsiteMediaCreateNestedManyWithoutWebsiteInput
 }
 
-export type WebsiteUncheckedCreateWithoutOrdersInput = {
+export type WebsiteUncheckedCreateWithoutOrderInput = {
   id?: string
   slug: string
   templateId: string
@@ -955,23 +955,23 @@ export type WebsiteUncheckedCreateWithoutOrdersInput = {
   media?: Prisma.WebsiteMediaUncheckedCreateNestedManyWithoutWebsiteInput
 }
 
-export type WebsiteCreateOrConnectWithoutOrdersInput = {
+export type WebsiteCreateOrConnectWithoutOrderInput = {
   where: Prisma.WebsiteWhereUniqueInput
-  create: Prisma.XOR<Prisma.WebsiteCreateWithoutOrdersInput, Prisma.WebsiteUncheckedCreateWithoutOrdersInput>
+  create: Prisma.XOR<Prisma.WebsiteCreateWithoutOrderInput, Prisma.WebsiteUncheckedCreateWithoutOrderInput>
 }
 
-export type WebsiteUpsertWithoutOrdersInput = {
-  update: Prisma.XOR<Prisma.WebsiteUpdateWithoutOrdersInput, Prisma.WebsiteUncheckedUpdateWithoutOrdersInput>
-  create: Prisma.XOR<Prisma.WebsiteCreateWithoutOrdersInput, Prisma.WebsiteUncheckedCreateWithoutOrdersInput>
+export type WebsiteUpsertWithoutOrderInput = {
+  update: Prisma.XOR<Prisma.WebsiteUpdateWithoutOrderInput, Prisma.WebsiteUncheckedUpdateWithoutOrderInput>
+  create: Prisma.XOR<Prisma.WebsiteCreateWithoutOrderInput, Prisma.WebsiteUncheckedCreateWithoutOrderInput>
   where?: Prisma.WebsiteWhereInput
 }
 
-export type WebsiteUpdateToOneWithWhereWithoutOrdersInput = {
+export type WebsiteUpdateToOneWithWhereWithoutOrderInput = {
   where?: Prisma.WebsiteWhereInput
-  data: Prisma.XOR<Prisma.WebsiteUpdateWithoutOrdersInput, Prisma.WebsiteUncheckedUpdateWithoutOrdersInput>
+  data: Prisma.XOR<Prisma.WebsiteUpdateWithoutOrderInput, Prisma.WebsiteUncheckedUpdateWithoutOrderInput>
 }
 
-export type WebsiteUpdateWithoutOrdersInput = {
+export type WebsiteUpdateWithoutOrderInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -987,7 +987,7 @@ export type WebsiteUpdateWithoutOrdersInput = {
   media?: Prisma.WebsiteMediaUpdateManyWithoutWebsiteNestedInput
 }
 
-export type WebsiteUncheckedUpdateWithoutOrdersInput = {
+export type WebsiteUncheckedUpdateWithoutOrderInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   templateId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1030,7 +1030,7 @@ export type WebsiteUpdateWithoutTemplateInput = {
   package?: Prisma.PackageUpdateOneRequiredWithoutWebsitesNestedInput
   music?: Prisma.MusicUpdateOneWithoutWebsitesNestedInput
   media?: Prisma.WebsiteMediaUpdateManyWithoutWebsiteNestedInput
-  orders?: Prisma.OrderUpdateManyWithoutWebsiteNestedInput
+  order?: Prisma.OrderUpdateOneWithoutWebsiteNestedInput
 }
 
 export type WebsiteUncheckedUpdateWithoutTemplateInput = {
@@ -1046,7 +1046,7 @@ export type WebsiteUncheckedUpdateWithoutTemplateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   media?: Prisma.WebsiteMediaUncheckedUpdateManyWithoutWebsiteNestedInput
-  orders?: Prisma.OrderUncheckedUpdateManyWithoutWebsiteNestedInput
+  order?: Prisma.OrderUncheckedUpdateOneWithoutWebsiteNestedInput
 }
 
 export type WebsiteUncheckedUpdateManyWithoutTemplateInput = {
@@ -1090,7 +1090,7 @@ export type WebsiteUpdateWithoutPackageInput = {
   template?: Prisma.TemplateUpdateOneRequiredWithoutWebsitesNestedInput
   music?: Prisma.MusicUpdateOneWithoutWebsitesNestedInput
   media?: Prisma.WebsiteMediaUpdateManyWithoutWebsiteNestedInput
-  orders?: Prisma.OrderUpdateManyWithoutWebsiteNestedInput
+  order?: Prisma.OrderUpdateOneWithoutWebsiteNestedInput
 }
 
 export type WebsiteUncheckedUpdateWithoutPackageInput = {
@@ -1106,7 +1106,7 @@ export type WebsiteUncheckedUpdateWithoutPackageInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   media?: Prisma.WebsiteMediaUncheckedUpdateManyWithoutWebsiteNestedInput
-  orders?: Prisma.OrderUncheckedUpdateManyWithoutWebsiteNestedInput
+  order?: Prisma.OrderUncheckedUpdateOneWithoutWebsiteNestedInput
 }
 
 export type WebsiteUncheckedUpdateManyWithoutPackageInput = {
@@ -1150,7 +1150,7 @@ export type WebsiteUpdateWithoutMusicInput = {
   template?: Prisma.TemplateUpdateOneRequiredWithoutWebsitesNestedInput
   package?: Prisma.PackageUpdateOneRequiredWithoutWebsitesNestedInput
   media?: Prisma.WebsiteMediaUpdateManyWithoutWebsiteNestedInput
-  orders?: Prisma.OrderUpdateManyWithoutWebsiteNestedInput
+  order?: Prisma.OrderUpdateOneWithoutWebsiteNestedInput
 }
 
 export type WebsiteUncheckedUpdateWithoutMusicInput = {
@@ -1166,7 +1166,7 @@ export type WebsiteUncheckedUpdateWithoutMusicInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   media?: Prisma.WebsiteMediaUncheckedUpdateManyWithoutWebsiteNestedInput
-  orders?: Prisma.OrderUncheckedUpdateManyWithoutWebsiteNestedInput
+  order?: Prisma.OrderUncheckedUpdateOneWithoutWebsiteNestedInput
 }
 
 export type WebsiteUncheckedUpdateManyWithoutMusicInput = {
@@ -1190,12 +1190,10 @@ export type WebsiteUncheckedUpdateManyWithoutMusicInput = {
 
 export type WebsiteCountOutputType = {
   media: number
-  orders: number
 }
 
 export type WebsiteCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   media?: boolean | WebsiteCountOutputTypeCountMediaArgs
-  orders?: boolean | WebsiteCountOutputTypeCountOrdersArgs
 }
 
 /**
@@ -1213,13 +1211,6 @@ export type WebsiteCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Exte
  */
 export type WebsiteCountOutputTypeCountMediaArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.WebsiteMediaWhereInput
-}
-
-/**
- * WebsiteCountOutputType without action
- */
-export type WebsiteCountOutputTypeCountOrdersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.OrderWhereInput
 }
 
 
@@ -1240,7 +1231,7 @@ export type WebsiteSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   package?: boolean | Prisma.PackageDefaultArgs<ExtArgs>
   music?: boolean | Prisma.Website$musicArgs<ExtArgs>
   media?: boolean | Prisma.Website$mediaArgs<ExtArgs>
-  orders?: boolean | Prisma.Website$ordersArgs<ExtArgs>
+  order?: boolean | Prisma.Website$orderArgs<ExtArgs>
   _count?: boolean | Prisma.WebsiteCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["website"]>
 
@@ -1301,7 +1292,7 @@ export type WebsiteInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   package?: boolean | Prisma.PackageDefaultArgs<ExtArgs>
   music?: boolean | Prisma.Website$musicArgs<ExtArgs>
   media?: boolean | Prisma.Website$mediaArgs<ExtArgs>
-  orders?: boolean | Prisma.Website$ordersArgs<ExtArgs>
+  order?: boolean | Prisma.Website$orderArgs<ExtArgs>
   _count?: boolean | Prisma.WebsiteCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type WebsiteIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1322,7 +1313,7 @@ export type $WebsitePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     package: Prisma.$PackagePayload<ExtArgs>
     music: Prisma.$MusicPayload<ExtArgs> | null
     media: Prisma.$WebsiteMediaPayload<ExtArgs>[]
-    orders: Prisma.$OrderPayload<ExtArgs>[]
+    order: Prisma.$OrderPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1735,7 +1726,7 @@ export interface Prisma__WebsiteClient<T, Null = never, ExtArgs extends runtime.
   package<T extends Prisma.PackageDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PackageDefaultArgs<ExtArgs>>): Prisma.Prisma__PackageClient<runtime.Types.Result.GetResult<Prisma.$PackagePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   music<T extends Prisma.Website$musicArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Website$musicArgs<ExtArgs>>): Prisma.Prisma__MusicClient<runtime.Types.Result.GetResult<Prisma.$MusicPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   media<T extends Prisma.Website$mediaArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Website$mediaArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WebsiteMediaPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  orders<T extends Prisma.Website$ordersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Website$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  order<T extends Prisma.Website$orderArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Website$orderArgs<ExtArgs>>): Prisma.Prisma__OrderClient<runtime.Types.Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2221,9 +2212,9 @@ export type Website$mediaArgs<ExtArgs extends runtime.Types.Extensions.InternalA
 }
 
 /**
- * Website.orders
+ * Website.order
  */
-export type Website$ordersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+export type Website$orderArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   /**
    * Select specific fields to fetch from the Order
    */
@@ -2237,11 +2228,6 @@ export type Website$ordersArgs<ExtArgs extends runtime.Types.Extensions.Internal
    */
   include?: Prisma.OrderInclude<ExtArgs> | null
   where?: Prisma.OrderWhereInput
-  orderBy?: Prisma.OrderOrderByWithRelationInput | Prisma.OrderOrderByWithRelationInput[]
-  cursor?: Prisma.OrderWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.OrderScalarFieldEnum | Prisma.OrderScalarFieldEnum[]
 }
 
 /**

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { getTemplateById } from '@/config/templates';
+import { parseTimestampToSeconds } from '@/lib/audio-timestamp';
 import { enforcePackagePermissions } from '@/lib/package-permissions';
 
 import {
@@ -117,12 +118,21 @@ function toWebsiteRecord(row: any): WebsiteRecord {
       (isValidAudioUrl(rawContentMusic) ? rawContentMusic.trim() : ''))
     : '';
 
+  const resolvedMusicStartTime = allowMusic
+    ? parseTimestampToSeconds(
+        hydratedContent.musicStartTime as string | number | null | undefined,
+      )
+    : 0;
+
   const content: Record<string, any> = {
     ...hydratedContent,
     ...(resolvedMusicUrl ||
     hydratedContent.backgroundMusic !== undefined ||
     !allowMusic
       ? { backgroundMusic: resolvedMusicUrl }
+      : {}),
+    ...(resolvedMusicStartTime > 0
+      ? { musicStartTime: resolvedMusicStartTime }
       : {}),
   };
 
@@ -172,6 +182,8 @@ function toWebsiteRecord(row: any): WebsiteRecord {
       : undefined,
 
     musicUrl: resolvedMusicUrl,
+
+    musicStartTime: resolvedMusicStartTime,
 
     theme: getStringContent(content, 'theme') || 'romantic',
 
@@ -408,6 +420,11 @@ function buildWebsiteContent(
       : {}),
 
     backgroundMusic: resolvedMusicUrl,
+
+    musicStartTime: parseTimestampToSeconds(
+      input.musicStartTime ??
+        (input.content?.musicStartTime as string | number | null | undefined),
+    ),
 
     ...(input.eventDate
       ? {

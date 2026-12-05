@@ -56,7 +56,9 @@ export const ModelName = {
   Website: 'Website',
   WebsiteMedia: 'WebsiteMedia',
   Music: 'Music',
+  AudioAsset: 'AudioAsset',
   Order: 'Order',
+  OrderAsset: 'OrderAsset',
   User: 'User',
   Account: 'Account',
   Session: 'Session',
@@ -162,23 +164,57 @@ export const MusicScalarFieldEnum = {
 export type MusicScalarFieldEnum = (typeof MusicScalarFieldEnum)[keyof typeof MusicScalarFieldEnum]
 
 
+export const AudioAssetScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  artist: 'artist',
+  sha256Hash: 'sha256Hash',
+  publicId: 'publicId',
+  secureUrl: 'secureUrl',
+  isPublicLibrary: 'isPublicLibrary',
+  createdAt: 'createdAt'
+} as const
+
+export type AudioAssetScalarFieldEnum = (typeof AudioAssetScalarFieldEnum)[keyof typeof AudioAssetScalarFieldEnum]
+
+
 export const OrderScalarFieldEnum = {
   id: 'id',
+  submissionToken: 'submissionToken',
+  desiredSlug: 'desiredSlug',
   customerName: 'customerName',
   customerWhatsapp: 'customerWhatsapp',
   occasion: 'occasion',
   templateId: 'templateId',
   packageId: 'packageId',
+  packageTier: 'packageTier',
   websiteId: 'websiteId',
   price: 'price',
   paymentStatus: 'paymentStatus',
   orderStatus: 'orderStatus',
+  submissionData: 'submissionData',
+  maxPhotos: 'maxPhotos',
+  allowCustomAudio: 'allowCustomAudio',
   notes: 'notes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type OrderScalarFieldEnum = (typeof OrderScalarFieldEnum)[keyof typeof OrderScalarFieldEnum]
+
+
+export const OrderAssetScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  slotKey: 'slotKey',
+  publicId: 'publicId',
+  secureUrl: 'secureUrl',
+  resourceType: 'resourceType',
+  bytes: 'bytes',
+  createdAt: 'createdAt'
+} as const
+
+export type OrderAssetScalarFieldEnum = (typeof OrderAssetScalarFieldEnum)[keyof typeof OrderAssetScalarFieldEnum]
 
 
 export const UserScalarFieldEnum = {

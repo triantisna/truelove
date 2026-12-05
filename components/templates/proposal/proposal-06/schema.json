@@ -1,0 +1,107 @@
+{
+  "id": "proposal-06",
+  "name": "Velvet Starlight Vow",
+  "category": "proposal",
+  "fields": [
+    {
+      "key": "senderName",
+      "label": "Nama Pengirim",
+      "type": "text",
+      "required": true,
+      "placeholder": "Contoh: Dimas"
+    },
+    {
+      "key": "receiverName",
+      "label": "Nama Penerima",
+      "type": "text",
+      "required": true,
+      "placeholder": "Contoh: Nadia"
+    },
+    {
+      "key": "heroTitle",
+      "label": "Judul Utama Lamaran",
+      "type": "text",
+      "required": false,
+      "placeholder": "Satu Janji di Bawah Bintang"
+    },
+    {
+      "key": "eventDate",
+      "label": "Tanggal Momen Spesial",
+      "type": "date",
+      "required": false,
+      "description": "Tanggal lamaran atau momen berharga kalian berdua."
+    },
+    {
+      "key": "openingMessage",
+      "label": "Pesan Pembuka",
+      "type": "textarea",
+      "required": false,
+      "placeholder": "Di antara ribuan malam yang pernah kita lewati, malam ini ingin kusimpan satu janji khusus hanya untukmu."
+    },
+    {
+      "key": "heroPhoto",
+      "label": "Foto Utama Berdua",
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "description": "1 foto favorit kalian berdua untuk bingkai utama."
+    },
+    {
+      "key": "memoryPhotoOne",
+      "label": "Foto Kenangan 1 (Opsional)",
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "description": "Foto momen pertama yang ingin dikenang bersama."
+    },
+    {
+      "key": "memoryPhotoTwo",
+      "label": "Foto Kenangan 2 (Opsional)",
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "description": "Foto momen kedua yang tak terlupakan."
+    },
+    {
+      "key": "memoryCaptionOne",
+      "label": "Catatan Kenangan 1 (Opsional)",
+      "type": "text",
+      "required": false,
+      "placeholder": "Dari obrolan pertama yang tak pernah kehabisan cerita."
+    },
+    {
+      "key": "memoryCaptionTwo",
+      "label": "Catatan Kenangan 2 (Opsional)",
+      "type": "text",
+      "required": false,
+      "placeholder": "Tawa kecil yang selalu jadi alasan paling tenang untuk pulang."
+    },
+    {
+      "key": "memoryCaptionThree",
+      "label": "Catatan Kenangan 3 (Opsional)",
+      "type": "text",
+      "required": false,
+      "placeholder": "Sampai hari ini, namamu tetap doa paling hangat di setiap malamku."
+    },
+    {
+      "key": "vowMessage",
+      "label": "Isi Pesan Lamaran",
+      "type": "textarea",
+      "required": false,
+      "placeholder": "Tuliskan janji dan ungkapan hatimu yang paling tulus untuknya..."
+    },
+    {
+      "key": "confirmQuestion",
+      "label": "Pertanyaan Lamaran",
+      "type": "text",
+      "required": false,
+      "placeholder": "Maukah kamu jadi teman hidupku?"
+    },
+    {
+      "key": "backgroundMusic",
+      "label": "Musik Latar",
+      "type": "music",
+      "required": false
+    }
+  ]
+}

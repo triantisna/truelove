@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 
 import { requireAdmin } from '@/lib/admin-auth';
@@ -57,9 +58,35 @@ export async function POST(request: Request) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const cloudinaryResult = await uploadToCloudinary(buffer, {
-      folder: 'truelove/music',
-      resourceType: 'auto',
+    const sha256Hash = createHash('sha256').update(buffer).digest('hex');
+
+    const existingAudio = await prisma.audioAsset.findUnique({
+      where: { sha256Hash },
+    });
+
+    const cloudinaryResult = existingAudio
+      ? {
+          url: existingAudio.secureUrl,
+          publicId: existingAudio.publicId,
+        }
+      : await uploadToCloudinary(buffer, {
+          folder: 'truelove/audio',
+          resourceType: 'video',
+        });
+
+    await prisma.audioAsset.upsert({
+      where: { sha256Hash },
+      update: {
+        title: title.trim(),
+        isPublicLibrary: true,
+      },
+      create: {
+        title: title.trim(),
+        sha256Hash,
+        publicId: cloudinaryResult.publicId,
+        secureUrl: cloudinaryResult.url,
+        isPublicLibrary: true,
+      },
     });
 
     const music = await prisma.music.create({

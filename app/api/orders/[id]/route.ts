@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import type { OrderStatus, PaymentStatus } from '@/generated/prisma/enums';
 import { requireAdmin } from '@/lib/admin-auth';
+import { syncOrderToWebsite } from '@/lib/order-to-website';
 import { prisma } from '@/lib/prisma';
 
 type OrderStatusUpdate = {
@@ -21,8 +22,11 @@ function isPaymentStatus(value: unknown): value is PaymentStatus {
 function isOrderStatus(value: unknown): value is OrderStatus {
   return (
     value === 'NEW' ||
+    value === 'PENDING_PAYMENT' ||
     value === 'WAITING_PAYMENT' ||
     value === 'PAID' ||
+    value === 'PAID_AWAITING_SUBMISSION' ||
+    value === 'SUBMITTED' ||
     value === 'PROCESSING' ||
     value === 'REVISION' ||
     value === 'COMPLETED' ||
@@ -84,10 +88,21 @@ export async function PATCH(
       );
     }
 
-    const order = await prisma.order.update({
+    let order = await prisma.order.update({
       where: { id },
       data,
     });
+
+    // Jika admin menandai COMPLETED (atau SUBMITTED) namun Website belum terbuat,
+    // picu jembatan Order -> Website secara otomatis agar websiteId terisi.
+    if (
+      (order.orderStatus === 'COMPLETED' ||
+        order.orderStatus === 'SUBMITTED') &&
+      !order.websiteId
+    ) {
+      await syncOrderToWebsite(order.id);
+      order = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    }
 
     return NextResponse.json(order);
   } catch (error) {

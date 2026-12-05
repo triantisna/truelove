@@ -52,10 +52,22 @@ export default function MusicPicker({
     };
   }, []);
 
-  const selectedMusic = useMemo(
-    () => musics.find((m) => m.id === value) ?? null,
-    [musics, value],
-  );
+  const isDirectUrl = /^https?:\/\//i.test(value.trim());
+
+  const selectedMusic = useMemo(() => {
+    const foundById = musics.find((m) => m.id === value);
+    if (foundById) return foundById;
+    if (isDirectUrl) {
+      const foundByUrl = musics.find((m) => m.url === value.trim());
+      if (foundByUrl) return foundByUrl;
+      return {
+        id: value.trim(),
+        title: 'Lagu Pilihan Pembeli (AudioAsset)',
+        url: value.trim(),
+      };
+    }
+    return null;
+  }, [musics, value, isDirectUrl]);
 
   useEffect(() => {
     if (!loading) {
@@ -92,6 +104,11 @@ export default function MusicPicker({
         }}
       >
         <option value="">-- Pilih Lagu Pengiring --</option>
+        {isDirectUrl && !musics.some((m) => m.id === value || m.url === value.trim()) ? (
+          <option value={value.trim()}>
+            Lagu Pilihan Pembeli (AudioAsset)
+          </option>
+        ) : null}
         {musics.map((m) => (
           <option key={m.id} value={m.id}>
             {m.title}
