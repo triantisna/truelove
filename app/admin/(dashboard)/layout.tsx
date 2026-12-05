@@ -1,12 +1,20 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 
+import { auth } from '@/auth';
 import LogoutButton from '@/components/admin/LogoutButton';
 
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const session = await auth();
+
+  if (!session?.user || session.user.role !== 'ADMIN') {
+    redirect('/admin/login');
+  }
+
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">

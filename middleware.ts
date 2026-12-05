@@ -1,28 +1,25 @@
-import NextAuth from 'next-auth';
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 
-import { authConfig } from './auth.config';
-
-const { auth } = NextAuth(authConfig);
-
-export default auth((req) => {
-  const { pathname } = req.nextUrl;
+export function middleware(req: NextRequest) {
+  const { pathname, search } = req.nextUrl;
   const isAdminRoute = pathname.startsWith('/admin');
   const isLoginPage = pathname === '/admin/login';
-  const isAdmin = req.auth?.user?.role === 'ADMIN';
 
-  if (isAdminRoute && !isLoginPage && !isAdmin) {
-    const loginUrl = new URL('/admin/login', req.nextUrl);
-    loginUrl.searchParams.set('callbackUrl', pathname);
-    return NextResponse.redirect(loginUrl);
-  }
+  if (isAdminRoute && !isLoginPage) {
+    const hasSessionCookie = Boolean(
+      req.cookies.get('authjs.session-token')?.value ||
+        req.cookies.get('__Secure-authjs.session-token')?.value,
+    );
 
-  if (isLoginPage && isAdmin) {
-    return NextResponse.redirect(new URL('/admin', req.nextUrl));
+    if (!hasSessionCookie) {
+      const loginUrl = new URL('/admin/login', req.nextUrl);
+      loginUrl.searchParams.set('callbackUrl', `${pathname}${search}`);
+      return NextResponse.redirect(loginUrl);
+    }
   }
 
   return NextResponse.next();
-});
+}
 
 export const config = {
   matcher: ['/admin/:path*'],

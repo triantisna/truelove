@@ -1,3 +1,4 @@
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { PrismaAdapter } from '@auth/prisma-adapter';
@@ -6,11 +7,41 @@ import { compare } from 'bcryptjs';
 import { authConfig } from './auth.config';
 import { prisma } from '@/lib/prisma';
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+function resolveAuthSecret(): string | undefined {
+  const authSecretKey = 'AUTH_SECRET';
+  const nextAuthSecretKey = 'NEXTAUTH_SECRET';
+
+  const fromProcessEnv =
+    process.env[authSecretKey]?.trim() ||
+    process.env[nextAuthSecretKey]?.trim();
+
+  if (fromProcessEnv) {
+    return fromProcessEnv;
+  }
+
+  try {
+    const context = getCloudflareContext({ async: false });
+    const cfEnv = context?.env as Record<string, unknown> | undefined;
+    const fromCloudflare =
+      (typeof cfEnv?.[authSecretKey] === 'string' &&
+        cfEnv[authSecretKey].trim()) ||
+      (typeof cfEnv?.[nextAuthSecretKey] === 'string' &&
+        cfEnv[nextAuthSecretKey].trim()) ||
+      '';
+
+    if (fromCloudflare) {
+      return fromCloudflare;
+    }
+  } catch {
+    // Aman diabaikan saat berjalan di Node.js / Vercel
+  }
+
+  return undefined;
+}
+
+export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   ...authConfig,
-  get secret() {
-    return process.env['AUTH_SECRET'] || process.env['NEXTAUTH_SECRET'];
-  },
+  secret: resolveAuthSecret(),
   trustHost: true,
   ...(prisma ? { adapter: PrismaAdapter(prisma) } : {}),
   providers: [
@@ -66,4 +97,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
-});
+}));
