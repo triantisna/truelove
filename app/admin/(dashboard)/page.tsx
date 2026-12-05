@@ -15,32 +15,49 @@ export default async function AdminDashboard() {
     throw new Error('DATABASE_NOT_CONFIGURED');
   }
 
-  const [totalOrders, revenue, publishedWebsites, recentOrders] =
-    await Promise.all([
-      prisma.order.count(),
-      prisma.order.aggregate({
-        _sum: {
-          price: true,
-        },
-        where: {
-          paymentStatus: 'PAID',
-        },
-      }),
-      prisma.website.count({
-        where: {
-          status: 'PUBLISHED',
-        },
-      }),
-      prisma.order.findMany({
-        take: 5,
-        orderBy: {
-          createdAt: 'desc',
-        },
-        include: {
-          package: true,
-        },
-      }),
-    ]);
+  let totalOrders = 0;
+  let revenue: { _sum: { price: number | null } } = { _sum: { price: 0 } };
+  let publishedWebsites = 0;
+  let recentOrders: Awaited<
+    ReturnType<
+      typeof prisma.order.findMany<{ include: { package: true } }>
+    >
+  > = [];
+
+  try {
+    [totalOrders, revenue, publishedWebsites, recentOrders] =
+      await Promise.all([
+        prisma.order.count(),
+        prisma.order.aggregate({
+          _sum: {
+            price: true,
+          },
+          where: {
+            paymentStatus: 'PAID',
+          },
+        }),
+        prisma.website.count({
+          where: {
+            status: 'PUBLISHED',
+          },
+        }),
+        prisma.order.findMany({
+          take: 5,
+          orderBy: {
+            createdAt: 'desc',
+          },
+          include: {
+            package: true,
+          },
+        }),
+      ]);
+  } catch (err) {
+    console.error(
+      '[ADMIN_DB_ERROR]',
+      err instanceof Error ? err.message : err,
+    );
+    throw err;
+  }
 
   const totalRevenue = revenue._sum.price ?? 0;
 
