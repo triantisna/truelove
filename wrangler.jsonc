@@ -12,6 +12,12 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "bc2598d4c04f4c5692cf47b56945e22b"
+    }
+  ],
   "rules": [
     {
       "type": "CompiledWasm",

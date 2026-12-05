@@ -71,10 +71,22 @@ function buildPoolConfig(
   cfInfo: CloudflareRuntimeInfo,
   isCloudflareWorker: boolean,
 ): PoolConfig | null {
-  // 1. Prioritas tertinggi: Cloudflare Hyperdrive (TLS sudah ditangani di edge Hyperdrive)
+  // 1. Prioritas tertinggi: Cloudflare Hyperdrive (TLS sudah ditangani di edge Hyperdrive;
+  // jalur lokal Worker -> Hyperdrive wajib memakai ssl: false)
   if (cfInfo.hyperdriveUrl) {
+    let hyperdriveConn = cfInfo.hyperdriveUrl;
+    try {
+      const parsedHyperdrive = new URL(cfInfo.hyperdriveUrl);
+      parsedHyperdrive.searchParams.delete('sslmode');
+      hyperdriveConn = parsedHyperdrive.toString();
+    } catch {
+      hyperdriveConn = cfInfo.hyperdriveUrl
+        .replace(/([?&])sslmode=[^&]*&?/i, '$1')
+        .replace(/[?&]$/, '');
+    }
+
     return {
-      connectionString: cfInfo.hyperdriveUrl,
+      connectionString: hyperdriveConn,
       ssl: false,
       max: 1,
       idleTimeoutMillis: 5_000,
