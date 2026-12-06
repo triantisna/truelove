@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "prisma generate && next build",
-    "build:cf": "npx prisma generate && opennextjs-cloudflare build",
+    "dev": "node scripts/prisma-generate.mjs nodejs && next dev",
+    "build": "node scripts/prisma-generate.mjs && next build",
+    "build:cf": "node -e \"require('child_process').execSync('npx opennextjs-cloudflare build', { stdio: 'inherit', env: { ...process.env, PRISMA_RUNTIME: 'cloudflare' } })\"",
     "deploy:cf": "npm run build:cf && opennextjs-cloudflare deploy",
     "start": "next start",
     "typecheck": "tsc --noEmit",

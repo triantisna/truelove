@@ -24,9 +24,17 @@ const createOrderSchema = z.object({
   notes: z.string().trim().max(1000).optional().nullable(),
 });
 
+function getSanitizedAdminWhatsapp(): string {
+  const pubKey = 'NEXT_PUBLIC_WHATSAPP_NUMBER';
+  const serverKey = 'WHATSAPP_NUMBER';
+  const raw = process.env[pubKey] || process.env[serverKey] || '';
+  return raw.replace(/\D/g, '');
+}
+
 export async function POST(request: Request) {
   try {
     if (!prisma) {
+      console.error('[ORDER_CREATE_ERROR] DATABASE_NOT_CONFIGURED');
       return NextResponse.json(
         { error: 'DATABASE_NOT_CONFIGURED' },
         { status: 503 },
@@ -37,8 +45,11 @@ export async function POST(request: Request) {
     const parsed = createOrderSchema.safeParse(rawBody);
 
     if (!parsed.success) {
+      console.error('[ORDER_CREATE_ERROR] INVALID_ORDER_PAYLOAD', {
+        issues: parsed.error.issues,
+      });
       return NextResponse.json(
-        { error: 'INVALID_ORDER_PAYLOAD' },
+        { error: 'INVALID_ORDER_PAYLOAD', issues: parsed.error.issues },
         { status: 400 },
       );
     }
@@ -59,6 +70,9 @@ export async function POST(request: Request) {
     });
 
     if (!packageRecord) {
+      console.error('[ORDER_CREATE_ERROR] PACKAGE_NOT_FOUND', {
+        packageId: input.packageId,
+      });
       return NextResponse.json({ error: 'PACKAGE_NOT_FOUND' }, { status: 400 });
     }
 
@@ -67,6 +81,7 @@ export async function POST(request: Request) {
 
     let resolvedTemplateId: string | null = null;
     let premiumFee = 0;
+    let unseededTemplateNote = '';
 
     if (input.templateId) {
       const templateRecord = await prisma.template.findFirst({
@@ -79,27 +94,51 @@ export async function POST(request: Request) {
         },
       });
 
-      if (!templateRecord) {
-        return NextResponse.json(
-          { error: 'TEMPLATE_NOT_FOUND' },
-          { status: 400 },
-        );
-      }
+      if (templateRecord) {
+        resolvedTemplateId = templateRecord.id;
+        const templateConfig = getTemplateById(templateRecord.key);
+        if (templateConfig?.tier === 'premium') {
+          premiumFee = PREMIUM_TEMPLATE_FEE;
+        }
+      } else {
+        // Fallback aman jika template sudah ada di config statis namun belum di-seed ke DB
+        const staticTemplate = getTemplateById(input.templateId);
+        if (!staticTemplate) {
+          console.error('[ORDER_CREATE_ERROR] TEMPLATE_NOT_FOUND', {
+            templateId: input.templateId,
+          });
+          return NextResponse.json(
+            { error: 'TEMPLATE_NOT_FOUND' },
+            { status: 400 },
+          );
+        }
 
-      resolvedTemplateId = templateRecord.id;
-
-      const templateConfig = getTemplateById(templateRecord.key);
-      if (templateConfig?.tier === 'premium') {
-        premiumFee = PREMIUM_TEMPLATE_FEE;
+        if (staticTemplate.tier === 'premium') {
+          premiumFee = PREMIUM_TEMPLATE_FEE;
+        }
+        unseededTemplateNote = `[Template: ${staticTemplate.id} - ${staticTemplate.name}]`;
+        console.warn('[ORDER_CREATE_WARN] Template not seeded in DB yet', {
+          templateId: staticTemplate.id,
+        });
       }
     }
 
     const serverCalculatedPrice = basePrice + premiumFee;
 
-    // Hanya admin terautentikasi (ManualOrderForm) yang boleh mengatur status PAID / harga manual.
-    // Order publik dari landing page selalu menggunakan kalkulasi harga server & status UNPAID.
-    const session = await auth();
-    const isAdmin = session?.user?.role === 'ADMIN';
+    // Hanya panggil auth() saat payload meminta override admin (ManualOrderForm).
+    // Order publik dari landing page tetap ringan & selalu memakai kalkulasi harga server + status UNPAID.
+    let isAdmin = false;
+    if (input.price !== undefined || input.paymentStatus !== undefined) {
+      try {
+        const session = await auth();
+        isAdmin = session?.user?.role === 'ADMIN';
+      } catch (authError) {
+        console.warn(
+          '[ORDER_CREATE_AUTH_WARN]',
+          authError instanceof Error ? authError.message : authError,
+        );
+      }
+    }
 
     const finalPrice =
       isAdmin && typeof input.price === 'number'
@@ -119,6 +158,10 @@ export async function POST(request: Request) {
       packageRecord.allowMusic,
     );
 
+    const combinedNotes = [input.notes?.trim(), unseededTemplateNote]
+      .filter(Boolean)
+      .join('\n');
+
     const order = await prisma.order.create({
       data: {
         submissionToken: generateSubmissionToken(),
@@ -133,17 +176,31 @@ export async function POST(request: Request) {
         price: finalPrice,
         paymentStatus: finalPaymentStatus,
         orderStatus: finalOrderStatus,
-        notes: input.notes ?? null,
+        notes: combinedNotes || null,
       },
     });
 
-    return NextResponse.json({ order }, { status: 201 });
+    return NextResponse.json(
+      {
+        order,
+        whatsappNumber: getSanitizedAdminWhatsapp(),
+      },
+      { status: 201 },
+    );
   } catch (error) {
     if (error instanceof SyntaxError) {
       return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 });
     }
 
-    console.error('[PRISMA_ORDER_ERROR]', error);
-    return NextResponse.json({ error: 'ORDER_CREATE_FAILED' }, { status: 500 });
+    console.error(
+      '[PRISMA_ORDER_ERROR]',
+      error instanceof Error
+        ? { name: error.name, message: error.message, stack: error.stack }
+        : error,
+    );
+    return NextResponse.json(
+      { error: 'ORDER_CREATE_FAILED' },
+      { status: 500 },
+    );
   }
 }

@@ -94,6 +94,7 @@ export default function HomePage() {
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [orderError, setOrderError] = useState('');
+  const [whatsappFallbackUrl, setWhatsappFallbackUrl] = useState('');
 
   const availableTemplates = templates.filter((t) => t.category === occasion);
   const selectedTemplateObj = templates.find((t) => t.id === selectedTemplate);
@@ -132,6 +133,7 @@ export default function HomePage() {
     event.preventDefault();
     setSubmitting(true);
     setOrderError('');
+    setWhatsappFallbackUrl('');
 
     const selectedOccasion = categories.find((item) => item.slug === occasion);
 
@@ -156,7 +158,14 @@ export default function HomePage() {
         body: JSON.stringify(payload),
       });
 
-      if (!response.ok) throw new Error('ORDER_CREATE_FAILED');
+      const responseJson = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        whatsappNumber?: string;
+      };
+
+      if (!response.ok) {
+        throw new Error(responseJson.error || 'ORDER_CREATE_FAILED');
+      }
 
       const templateText = selectedTemplateObj
         ? ` dengan desain: *${selectedTemplateObj.name}*${isPremiumTemplate ? ' (Premium)' : ''}`
@@ -164,19 +173,25 @@ export default function HomePage() {
 
       const whatsappText = `Halo admin Truelove! Saya ${name}, mau pesan paket *${selectedPackage.name}* untuk acara *${selectedOccasion.name}*${templateText}.\n\nTotal Tagihan: *Rp${money.format(totalPrice)}*.\nMohon info pembayarannya ya.`;
 
-      if (!env.whatsappNumber) {
-        setOrderError(
-          'Pesanan tersimpan, tetapi nomor WhatsApp admin belum dikonfigurasi.',
-        );
-        return;
-      }
+      const cleanAdminWa = (
+        responseJson.whatsappNumber ||
+        env.whatsappNumber ||
+        ''
+      ).replace(/\D/g, '');
 
-      window.open(
-        `https://wa.me/${env.whatsappNumber}?text=${encodeURIComponent(whatsappText)}`,
-        '_blank',
-        'noopener,noreferrer',
-      );
-    } catch {
+      const encodedText = encodeURIComponent(whatsappText);
+      const waUrl = cleanAdminWa
+        ? `https://wa.me/${cleanAdminWa}?text=${encodedText}`
+        : `https://wa.me/?text=${encodedText}`;
+
+      setWhatsappFallbackUrl(waUrl);
+
+      const opened = window.open(waUrl, '_blank', 'noopener,noreferrer');
+      if (!opened) {
+        window.location.href = waUrl;
+      }
+    } catch (err) {
+      console.error('[LANDING_ORDER_ERROR]', err);
       setOrderError('Pesanan gagal dibuat. Silakan coba lagi.');
     } finally {
       setSubmitting(false);
@@ -458,6 +473,19 @@ export default function HomePage() {
             {orderError && (
               <p className="tl-error tl-full" role="alert">
                 {orderError}
+              </p>
+            )}
+            {whatsappFallbackUrl && !orderError && (
+              <p className="tl-full" role="status" style={{ margin: 0, fontSize: '0.88rem' }}>
+                Pesanan tercatat! Jika WhatsApp belum terbuka otomatis,{' '}
+                <a
+                  href={whatsappFallbackUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontWeight: 700, textDecoration: 'underline' }}
+                >
+                  klik di sini untuk membuka WhatsApp →
+                </a>
               </p>
             )}
             <button
