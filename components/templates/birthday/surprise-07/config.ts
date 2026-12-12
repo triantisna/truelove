@@ -68,7 +68,7 @@ const config: TemplateDefinition = {
   active: true,
   tier: 'premium',
   description:
-    'A collector’s edition dedicated entirely to you—the cover star of the year.',
+    'Kejutan ulang tahun bergaya sampul majalah edisi khusus yang menjadikannya bintang utama, lengkap dengan cerita fitur, galeri, dan voucher hadiah.',
   previewImage: img('photo-1534528741775-53994a69daeb'),
   schema,
   mockData,

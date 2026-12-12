@@ -11,7 +11,8 @@ const config: TemplateDefinition = {
 
   category: 'love-letter',
 
-  description: 'An intimate interactive love letter with a romantic reveal.',
+  description:
+    'Surat cinta interaktif yang hangat dan romantis, dilengkapi galeri foto polaroid dan kejutan pembuka manis.',
 
   previewImage: '/placeholders/love-letter-01.svg',
 

@@ -10,42 +10,49 @@ export const categories: Array<{
     slug: 'anniversary',
     emoji: '❤️',
     name: 'Anniversary',
-    description: 'Celebrate your time together.',
+    description:
+      'Abadikan setiap detik dan kenangan manis yang sudah kalian lewati bersama.',
   },
   {
     slug: 'love-letter',
     emoji: '💌',
-    name: 'Love Letter',
-    description: 'Turn a heartfelt message into an experience.',
+    name: 'Surat Cinta',
+    description:
+      'Ubah ungkapan perasaan yang sulit terucap langsung menjadi kejutan interaktif.',
   },
   {
     slug: 'apology',
     emoji: '🥺',
-    name: 'Apology',
-    description: 'Say sorry with more thought and effort.',
+    name: 'Permintaan Maaf',
+    description:
+      'Luluhkan hatinya dan tunjukkan kesungguhanmu lewat cara yang lebih berkesan.',
   },
   {
     slug: 'birthday',
     emoji: '🌹',
-    name: 'Birthday Surprise',
-    description: 'A surprise link made just for them.',
+    name: 'Kejutan Ulang Tahun',
+    description:
+      'Berikan ucapan ulang tahun personal lengkap dengan foto dan lagu favoritnya.',
   },
   {
     slug: 'our-story',
     emoji: '📖',
-    name: 'Our Story',
-    description: 'Tell your relationship from chapter one.',
+    name: 'Kisah Kita',
+    description:
+      'Rangkai perjalanan hubungan kalian dari awal bertemu hingga hari ini.',
   },
   {
     slug: 'date-invitation',
     emoji: '☕',
-    name: 'Date Invitation',
-    description: 'Invite them out in a playful way.',
+    name: 'Ajakan Kencan',
+    description:
+      'Ajak dia jalan dengan cara manis dan interaktif yang bikin susah nolak.',
   },
   {
     slug: 'proposal',
     emoji: '💍',
-    name: 'Proposal',
-    description: 'Build up to one unforgettable question.',
+    name: 'Lamaran',
+    description:
+      'Bangun suasana romantis sebelum menyampaikan satu pertanyaan paling penting untuknya.',
   },
 ];

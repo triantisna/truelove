@@ -74,7 +74,8 @@ const config: TemplateDefinition = {
   category: 'date-invitation',
   active: true,
   tier: 'premium',
-  description: 'Dress up, step out—tonight belongs only to the two of us.',
+  description:
+    'Undangan kencan malam bernuansa elegan dan romantis lengkap dengan petunjuk suasana, detail acara, dan kartu konfirmasi kehadiran.',
   previewImage: img('photo-1514933651103-005eec06c04b'),
   schema,
   mockData,

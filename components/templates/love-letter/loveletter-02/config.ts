@@ -14,7 +14,7 @@ const config: TemplateDefinition & {
   category: 'love-letter',
 
   description:
-    'An intimate vintage-inspired love letter, revealing heartfelt words through an elegant envelope-opening experience.',
+    'Surat cinta bergaya klasik penuh kehangatan yang mengungkap kata-kata tulus lewat pengalaman membuka amplop elegan.',
 
   previewImage: '/placeholders/love-letter-02.svg',
 

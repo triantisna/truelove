@@ -168,7 +168,7 @@ export default function HomePage() {
       }
 
       const templateText = selectedTemplateObj
-        ? ` dengan desain: *${selectedTemplateObj.name}*${isPremiumTemplate ? ' (Premium)' : ''}`
+        ? ` dengan desain: *${selectedTemplateObj.name}*${isPremiumTemplate ? ' (Desain Premium)' : ''}`
         : ' (belum menentukan desain)';
 
       const whatsappText = `Halo admin Truelove! Saya ${name}, mau pesan paket *${selectedPackage.name}* untuk acara *${selectedOccasion.name}*${templateText}.\n\nTotal Tagihan: *Rp${money.format(totalPrice)}*.\nMohon info pembayarannya ya.`;
@@ -236,7 +236,7 @@ export default function HomePage() {
             <Reveal delay={0.2}>
               <div className="tl-hero-actions">
                 <Link className="tl-btn tl-btn-primary" href="#momen">
-                  Lihat Demo Interaktif
+                  Lihat Contoh Desain
                 </Link>
                 <Link className="tl-btn tl-btn-ghost" href="#order">
                   Pesan Sekarang
@@ -298,21 +298,24 @@ export default function HomePage() {
               <div className="tl-step">
                 <div className="tl-step-num">1</div>
                 <h4>Pilih Paket & Desain</h4>
-                <p>Temukan yang paling pas untuk momenmu.</p>
+                <p>Temukan desain paling pas untuk momen spesialmu.</p>
               </div>
             </Reveal>
             <Reveal delay={0.2} className="tl-fill">
               <div className="tl-step">
                 <div className="tl-step-num">2</div>
-                <h4>Kirim Materi via WA</h4>
-                <p>Kirim foto, teks, dan lagu favorit kalian.</p>
+                <h4>Bayar & Isi Form Materi</h4>
+                <p>
+                  Selesaikan pembayaran, lalu unggah foto, cerita, dan lagu
+                  langsung di form pesanan.
+                </p>
               </div>
             </Reveal>
             <Reveal delay={0.3} className="tl-fill">
               <div className="tl-step">
                 <div className="tl-step-num">3</div>
-                <h4>Link Siap Dibagikan</h4>
-                <p>Kejutan manismu siap dinikmati olehnya.</p>
+                <h4>Link & QR Siap Dibagikan</h4>
+                <p>Kejutan manismu langsung jadi dan siap dinikmati olehnya.</p>
               </div>
             </Reveal>
           </div>
@@ -382,7 +385,8 @@ export default function HomePage() {
             <h2 className="tl-h2">Ciptakan momen tak terlupakan hari ini.</h2>
             <p className="tl-order-lead">
               Isi data singkat di samping. Setelah itu kamu akan diarahkan ke
-              WhatsApp admin untuk info pembayaran dan pengiriman materi.
+              WhatsApp admin untuk konfirmasi pembayaran, lalu tinggal isi foto,
+              cerita, dan lagu langsung melalui form pesananmu.
             </p>
           </Reveal>
 
@@ -460,7 +464,7 @@ export default function HomePage() {
               </div>
               {isPremiumTemplate && (
                 <div className="tl-sum-row tl-sum-premium">
-                  <span>Add-on Desain Premium</span>
+                  <span>Tambahan Desain Premium</span>
                   <span>+ Rp{money.format(premiumFee)}</span>
                 </div>
               )}

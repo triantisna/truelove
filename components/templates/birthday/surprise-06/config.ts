@@ -79,7 +79,7 @@ const config: TemplateDefinition = {
   active: true,
   tier: 'premium',
   description:
-    'Here’s to another year of you—the best chapter is only just beginning.',
+    'Perayaan ulang tahun elegan bernuansa malam intim yang hangat, lengkap dengan rangkaian harapan, sorotan cerita, dan doa terbaik untuk babak barunya.',
   previewImage: img('photo-1513151233558-d860c5398176'),
   schema,
   mockData,

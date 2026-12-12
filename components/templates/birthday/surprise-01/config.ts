@@ -8,7 +8,7 @@ const config = {
   name: 'Birthday Surprise',
   category: 'birthday',
   description:
-    'Premium birthday template with lights-out intro, confetti, and interactive wish cards.',
+    'Kejutan ulang tahun interaktif dengan pembuka nyalakan lampu, hujan confetti meriah, galeri kenangan, dan kartu doa personal.',
   previewImage: '/placeholders/birthday-01.svg', // Nanti bisa diganti fotonya
   active: true,
   schema: typedSchema,

@@ -75,7 +75,7 @@ const config: TemplateDefinition = {
   active: true,
   tier: 'premium',
   description:
-    'Sunlight, slow conversations, and an afternoon reserved just for us.',
+    'Undangan kencan siang cerah yang santai dan manis, dilengkapi detail tempat, pilihan sajian favorit, dan konfirmasi kehadiran interaktif.',
   previewImage: img('photo-1554118811-1e0d58224f24'),
   schema,
   mockData,

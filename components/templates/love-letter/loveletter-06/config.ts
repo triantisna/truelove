@@ -66,7 +66,8 @@ const config: TemplateDefinition = {
   category: 'love-letter',
   active: true,
   tier: 'premium',
-  description: 'Written in the quiet hours, when all I can think about is you.',
+  description:
+    'Surat cinta malam yang intim dan puitis—ditulis di jam-jam sunyi untuk menyampaikan perasaan terdalam yang sulit terucap langsung.',
   previewImage:
     'https://images.unsplash.com/photo-1536924940846-227afb31e2a5?auto=format&fit=crop&w=600&q=80',
   schema,

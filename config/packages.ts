@@ -1,59 +1,66 @@
-import type { PackageDefinition } from "@/types/package";
+import type { PackageDefinition } from '@/types/package';
 
 export const packages: PackageDefinition[] = [
   {
-    id: "template-basic",
-    name: "Template",
+    id: 'template-basic',
+    name: 'Template',
     price: 15000,
-    description: "Nama + foto",
-    features: ["Nama", "Foto"],
+    description: 'Ubah nama dan foto sesuai momen spesialmu',
+    features: ['Ubah nama & foto'],
     allowText: false,
     allowMusic: false,
     allowCustomTheme: false,
-    allowCustomLayout: false
+    allowCustomLayout: false,
   },
   {
-    id: "template-text",
-    name: "Template + Teks",
+    id: 'template-text',
+    name: 'Template + Teks',
     price: 25000,
-    description: "Nama + foto + teks",
-    features: ["Nama", "Foto", "Custom text"],
+    description: 'Ubah nama, foto, dan teks ucapan dengan kata-katamu sendiri',
+    features: ['Ubah nama & foto', 'Ubah teks ucapan'],
     allowText: true,
     allowMusic: false,
     allowCustomTheme: false,
-    allowCustomLayout: false
+    allowCustomLayout: false,
   },
   {
-    id: "template-music",
-    name: "Template + Music",
+    id: 'template-music',
+    name: 'Template + Musik',
     price: 25000,
-    description: "Nama + foto + request music",
-    features: ["Nama", "Foto", "Request music"],
+    description: 'Ubah nama, foto, dan lengkapi dengan 1 lagu latar favorit',
+    features: ['Ubah nama & foto', 'Pilih 1 lagu latar'],
     allowText: false,
     allowMusic: true,
     allowCustomTheme: false,
-    allowCustomLayout: false
+    allowCustomLayout: false,
   },
   {
-    id: "paket-murah",
-    name: "Paket Murah",
+    id: 'paket-murah',
+    name: 'Paket Murah',
     price: 30000,
-    description: "Template + nama + foto + teks + request music",
-    features: ["Nama", "Foto", "Custom text", "Request music"],
+    description: 'Paket lengkap dengan nama, foto, teks ucapan, dan lagu latar',
+    features: ['Ubah nama & foto', 'Ubah teks ucapan', 'Pilih 1 lagu latar'],
     allowText: true,
     allowMusic: true,
     allowCustomTheme: false,
-    allowCustomLayout: false
+    allowCustomLayout: false,
   },
   {
-    id: "paket-effort",
-    name: "Paket Effort",
+    id: 'paket-effort',
+    name: 'Paket Effort',
     price: 99000,
-    description: "Customize tema, teks, music, dan experience",
-    features: ["Semua fitur template", "Custom theme", "Custom copy", "Custom music", "Layout/interaction adjustment"],
+    description:
+      'Kustomisasi penuh tema warna, seluruh teks, lagu, dan pengalaman interaktif',
+    features: [
+      'Semua fitur paket lengkap',
+      'Ubah tema warna',
+      'Ubah seluruh teks',
+      'Pilih lagu latar bebas',
+      'Penyesuaian tata letak & interaksi',
+    ],
     allowText: true,
     allowMusic: true,
     allowCustomTheme: true,
-    allowCustomLayout: true
-  }
+    allowCustomLayout: true,
+  },
 ];

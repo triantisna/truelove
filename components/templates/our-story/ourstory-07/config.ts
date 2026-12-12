@@ -86,7 +86,7 @@ const config: TemplateDefinition = {
   active: true,
   tier: 'premium',
   description:
-    'Some moments are too fragile to leave to memory—so I pressed them here for us.',
+    'Album perjalanan hubungan bernuansa arsip botani yang mengabadikan setiap musim berharga agar selalu dikenang bersama.',
   previewImage: img('photo-1522673607200-164d1b6ce486'),
   schema,
   mockData,

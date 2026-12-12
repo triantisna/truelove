@@ -86,7 +86,7 @@ const config: TemplateDefinition = {
   active: true,
   tier: 'premium',
   description:
-    'If I could build a museum of everything I love, every room would be about you.',
+    'Kisah cinta bergaya pameran galeri privat yang merangkai perjalanan kalian dari ruang pertama hingga koleksi momen favorit.',
   previewImage: img('photo-1516589178581-6cd7833ae3b2'),
   schema,
   mockData,

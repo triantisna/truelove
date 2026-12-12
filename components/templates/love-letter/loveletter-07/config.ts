@@ -70,7 +70,7 @@ const config: TemplateDefinition = {
   active: true,
   tier: 'premium',
   description:
-    'Like a scent that lingers, some people stay in every season of our lives.',
+    'Arsip surat cinta bernuansa lembut yang menyimpan kenangan kecil, foto favorit, dan janji hangat untuk setiap musim bersama.',
   previewImage: img('photo-1522673607200-164d1b6ce486'),
   schema,
   mockData,

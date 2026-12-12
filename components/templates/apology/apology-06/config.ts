@@ -76,7 +76,7 @@ const config: TemplateDefinition = {
   active: true,
   tier: 'premium',
   description:
-    'I hate that I was the storm. Let me be the calm that stays after.',
+    'Permintaan maaf bernuansa hangat setelah hujan mereda—jujur mengakui salah, meredakan suasana, dan menunjukkan kesungguhan untuk memperbaiki keadaan.',
   previewImage:
     'https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?auto=format&fit=crop&w=600&q=80',
   schema,

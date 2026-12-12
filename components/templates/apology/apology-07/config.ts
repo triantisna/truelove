@@ -61,7 +61,7 @@ const config: TemplateDefinition = {
   active: true,
   tier: 'premium',
   description:
-    'Peace isn’t won by being right; it’s built by choosing you over my pride.',
+    'Permintaan maaf dewasa dan menenangkan tentang memilih hubungan di atas ego, lengkap dengan pengakuan jujur dan komitmen perbaikan nyata.',
   previewImage: img('photo-1494774157365-9e04c6720e47'),
   schema,
   mockData,
