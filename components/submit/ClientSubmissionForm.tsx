@@ -33,7 +33,7 @@ type SlugCheckState = {
 
 const CORE_TEXT_KEYS = new Set(['senderName', 'receiverName', 'heroTitle']);
 const ALLOWED_IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'webp', 'heic']);
-const ALLOWED_AUDIO_EXT = new Set(['mp3', 'm4a']);
+const ALLOWED_AUDIO_EXT = new Set(['mp3', 'wav', 'm4a', 'ogg']);
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 
 function getFileExtension(name: string): string {
@@ -580,11 +580,11 @@ export default function ClientSubmissionForm({
   }
 
   /**
-   * Upload audio dengan deduplikasi SHA-256 via `crypto.subtle.digest`:
+   * Upload audio ke Cloudflare R2 dengan deduplikasi SHA-256 via `crypto.subtle.digest`:
    * 1. Hitung SHA-256 di browser.
-   * 2. Cek `POST /api/audio/check-hash` -> jika sudah ada, pakai langsung tanpa upload Cloudinary!
-   * 3. Jika belum ada, minta signature `truelove/audio` (`resource_type: video`, `mp3,m4a`), upload,
-   *    dan simpan `sha256Hash` ke `AudioAsset` (`isPublicLibrary: false`).
+   * 2. Cek `POST /api/audio/check-hash` -> jika sudah ada di R2, pakai langsung tanpa upload ulang!
+   * 3. Jika belum ada, unggah ke `POST /api/upload/audio` (Cloudflare R2) yang memvalidasi format
+   *    (.mp3/.wav/.m4a/.ogg, maks. 15 MB) dan mencatat `AudioAsset` & `OrderAsset`.
    */
   async function uploadOrReuseCustomAudio(
     file: File,
@@ -597,7 +597,9 @@ export default function ClientSubmissionForm({
       throw new Error('Format SVG tidak diizinkan demi keamanan.');
     }
     if (!ALLOWED_AUDIO_EXT.has(ext)) {
-      throw new Error('Format audio tidak didukung. Gunakan MP3 atau M4A.');
+      throw new Error(
+        'Format audio tidak didukung. Gunakan MP3, WAV, M4A, atau OGG.',
+      );
     }
     if (file.size > MAX_UPLOAD_BYTES) {
       throw new Error('Ukuran file audio maksimal 15 MB.');
@@ -649,102 +651,37 @@ export default function ClientSubmissionForm({
       }
     }
 
-    // 3. Belum ada di database -> lakukan signed upload ke folder truelove/audio
-    const signRes = await fetch('/api/upload/sign', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        submissionToken: order.submissionToken,
-        slotType: 'audio',
-        slotKey,
-        fileName: file.name,
-        mimeType: file.type || undefined,
-        fileSize: file.size,
-      }),
-    });
-
-    const signJson = await signRes.json();
-    if (!signRes.ok) {
-      throw new Error(
-        signJson.message || signJson.error || 'Gagal mendapatkan izin unggah audio.',
-      );
-    }
-
-    const {
-      signature,
-      timestamp,
-      folder,
-      apiKey,
-      cloudName,
-      resourceType,
-      allowedFormats,
-    } = signJson as {
-      signature: string;
-      timestamp: number;
-      folder: string;
-      apiKey: string;
-      cloudName: string;
-      resourceType: 'video';
-      allowedFormats: string;
-    };
-
+    // 3. Belum ada di database R2 -> unggah via POST /api/upload/audio ke Cloudflare R2
     const formData = new FormData();
+    formData.append('submissionToken', order.submissionToken);
+    formData.append('slotKey', slotKey);
+    formData.append('title', baseTitle);
     formData.append('file', file);
-    formData.append('api_key', apiKey);
-    formData.append('timestamp', String(timestamp));
-    formData.append('signature', signature);
-    formData.append('folder', folder);
-    formData.append('allowed_formats', allowedFormats);
 
-    const cloudRes = await fetch(
-      `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,
-      {
-        method: 'POST',
-        body: formData,
-      },
-    );
-
-    const cloudJson = await cloudRes.json();
-    if (!cloudRes.ok) {
-      throw new Error(
-        cloudJson.error?.message || 'Unggah audio ke server media gagal.',
-      );
-    }
-
-    const uploadedAudio: SubmittedAudioItem = {
-      source: 'custom',
-      title: baseTitle,
-      publicId: String(cloudJson.public_id),
-      secureUrl: String(cloudJson.secure_url),
-      ...(sha256Hash ? { sha256Hash } : {}),
-      resourceType: 'audio',
-      bytes: typeof cloudJson.bytes === 'number' ? cloudJson.bytes : file.size,
-    };
-
-    // 4. Catat ke OrderAsset & simpan sha256Hash ke AudioAsset (isPublicLibrary: false)
-    const registerRes = await fetch('/api/upload/sign', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        submissionToken: order.submissionToken,
-        slotKey,
-        publicId: uploadedAudio.publicId,
-        secureUrl: uploadedAudio.secureUrl,
-        resourceType: 'audio',
-        bytes: uploadedAudio.bytes ?? 0,
-        ...(sha256Hash ? { sha256Hash } : {}),
-        title: baseTitle,
-      }),
+    const uploadRes = await fetch('/api/upload/audio', {
+      method: 'POST',
+      body: formData,
     });
 
-    if (!registerRes.ok) {
-      const regJson = await registerRes.json().catch(() => ({}));
+    const uploadJson = (await uploadRes.json().catch(() => ({}))) as {
+      deduplicated?: boolean;
+      audio?: SubmittedAudioItem;
+      message?: string;
+      error?: string;
+    };
+
+    if (!uploadRes.ok || !uploadJson.audio) {
       throw new Error(
-        regJson.message || regJson.error || 'Gagal mencatat audio unggahan.',
+        uploadJson.message ||
+          uploadJson.error ||
+          'Gagal mengunggah file audio ke server.',
       );
     }
 
-    return { item: uploadedAudio, deduplicated: false };
+    return {
+      item: uploadJson.audio,
+      deduplicated: Boolean(uploadJson.deduplicated),
+    };
   }
 
   async function handlePhotoUpload(
@@ -972,7 +909,7 @@ export default function ClientSubmissionForm({
             <small className="sub-desc">
               Pilih lagu dari pustaka bawaan
               {order.allowCustomAudio
-                ? ', unggah file audio sendiri (.mp3 / .m4a),'
+                ? ', unggah file audio sendiri (.mp3 / .wav / .m4a / .ogg),'
                 : ''}{' '}
               atau tulis request judul lagu / catatan musik untuk admin di bawah.
             </small>
@@ -996,7 +933,7 @@ export default function ClientSubmissionForm({
                 className={`sub-tab ${audioMode === 'custom' ? 'is-active' : ''}`}
                 onClick={() => setAudioMode('custom')}
               >
-                Upload Lagu Sendiri (.mp3 / .m4a)
+                Upload Lagu Sendiri
               </button>
             </div>
           )}
@@ -1061,7 +998,7 @@ export default function ClientSubmissionForm({
                 fileInputsRef.current[slotKey] = el;
               }}
               type="file"
-              accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a"
+              accept=".mp3,.wav,.m4a,.ogg,audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,audio/ogg"
               hidden
               onChange={(e) =>
                 void handleCustomAudioUpload(slotKey, e.target.files)
@@ -1078,11 +1015,11 @@ export default function ClientSubmissionForm({
                 {isSlotUploading
                   ? 'Memeriksa SHA-256 & mengunggah audio...'
                   : selectedAudio?.source === 'custom'
-                    ? 'Ganti File Audio (.mp3 / .m4a)'
-                    : 'Upload Lagu Sendiri (.mp3 / .m4a)'}
+                    ? 'Ganti File Audio (.mp3 / .wav / .m4a / .ogg)'
+                    : 'Upload Lagu Sendiri (.mp3 / .wav / .m4a / .ogg)'}
               </strong>
               <small>
-                Otomatis deduplikasi SHA-256 · Maks. 15 MB · Hanya MP3/M4A
+                Otomatis deduplikasi SHA-256 · Maks. 15 MB · MP3, WAV, M4A, atau OGG
               </small>
             </button>
           </div>
@@ -1342,7 +1279,7 @@ export default function ClientSubmissionForm({
               🎵 Audio:{' '}
               <strong>
                 {order.allowCustomAudio
-                  ? 'Pustaka + Upload MP3/M4A'
+                  ? 'Pustaka + Upload Audio'
                   : 'Pustaka Lagu'}
               </strong>
             </span>

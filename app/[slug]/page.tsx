@@ -1,7 +1,9 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import ExpiredWebsiteView from '@/components/website/ExpiredWebsiteView';
 import { getTemplateById } from '@/config/templates';
 import { env } from '@/lib/env';
+import { isWebsiteExpired } from '@/lib/package-expiry';
 import { WebsiteRenderer } from '@/lib/website-renderer';
 import { getWebsiteBySlug } from '@/lib/websites';
 
@@ -26,11 +28,26 @@ export async function generateMetadata({
     };
   }
 
-  const website = await getWebsiteBySlug(slug);
+  const website = await getWebsiteBySlug(slug, { includeExpired: true });
 
-  if (!website || website.status !== 'published') {
+  if (
+    !website ||
+    (website.status !== 'published' && website.status !== 'expired')
+  ) {
     return {
       title: 'Not Found | TRUELOVE',
+    };
+  }
+
+  if (website.status === 'expired' || isWebsiteExpired(website.expiresAt)) {
+    return {
+      title: 'Masa Aktif Berakhir | TRUELOVE',
+      description:
+        'Masa aktif halaman hadiah digital ini telah berakhir. Hubungi Admin TRUELOVE untuk memperpanjang masa aktif.',
+      robots: {
+        index: false,
+        follow: false,
+      },
     };
   }
 
@@ -131,10 +148,22 @@ export default async function PublicGiftPage({
     notFound();
   }
 
-  const website = await getWebsiteBySlug(slug);
+  const website = await getWebsiteBySlug(slug, { includeExpired: true });
 
-  if (!website || website.status !== 'published') {
+  if (
+    !website ||
+    (website.status !== 'published' && website.status !== 'expired')
+  ) {
     notFound();
+  }
+
+  if (website.status === 'expired' || isWebsiteExpired(website.expiresAt)) {
+    return (
+      <ExpiredWebsiteView
+        website={website}
+        whatsappNumber={env.whatsappNumber}
+      />
+    );
   }
 
   return <WebsiteRenderer website={website} />;

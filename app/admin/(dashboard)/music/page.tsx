@@ -65,7 +65,13 @@ export default function MusicLibraryPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Lagu gagal diunggah.');
+        const errData = (await response.json().catch(() => ({}))) as {
+          message?: string;
+          error?: string;
+        };
+        throw new Error(
+          errData.message || errData.error || 'Lagu gagal diunggah.',
+        );
       }
 
       setTitle('');
@@ -118,11 +124,11 @@ export default function MusicLibraryPage() {
               />
             </label>
             <label>
-              File Audio
+              File Audio (.mp3, .wav, .m4a, .ogg · maks. 15 MB)
               <input
                 required
                 type="file"
-                accept="audio/*"
+                accept=".mp3,.wav,.m4a,.ogg,audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,audio/ogg"
                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}
               />
             </label>

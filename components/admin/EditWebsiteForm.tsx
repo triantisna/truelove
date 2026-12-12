@@ -8,6 +8,7 @@ import MusicPicker, { type MusicOption } from '@/components/admin/MusicPicker';
 import MediaUploader, {
   type UploadedMedia,
 } from '@/components/admin/MediaUploader';
+import ExtendWebsiteExpiry from '@/components/admin/ExtendWebsiteExpiry';
 import { getTemplateById } from '@/config/templates';
 import { packages } from '@/config/packages';
 import {
@@ -763,6 +764,32 @@ export default function EditWebsiteForm({
         </div>
 
         <p className="preview-url">/{slug || 'your-slug'}</p>
+
+        <div
+          style={{
+            marginTop: '18px',
+            paddingTop: '14px',
+            borderTop: '1px solid rgba(0, 0, 0, 0.08)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          <span
+            style={{
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              letterSpacing: '0.08em',
+            }}
+          >
+            MASA AKTIF WEBSITE
+          </span>
+          <ExtendWebsiteExpiry
+            websiteId={website.id}
+            initialExpiresAt={website.expiresAt}
+          />
+        </div>
+
         <div
           style={{
             marginTop: '20px',

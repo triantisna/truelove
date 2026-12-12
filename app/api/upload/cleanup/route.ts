@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import {
   isPublicIdOwnedByOrder,
+  isR2AudioPublicId,
   isSharedAudioPublicId,
 } from '@/lib/order-submission';
 import { prisma } from '@/lib/prisma';
@@ -44,14 +45,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const creds = getCloudinaryCredentials();
-    if (!creds) {
-      return NextResponse.json(
-        { error: 'CLOUDINARY_NOT_CONFIGURED' },
-        { status: 500 },
-      );
-    }
-
     const rawBody: unknown = await request.json();
     const parsed = cleanupSchema.safeParse(rawBody);
     if (!parsed.success) {
@@ -80,9 +73,10 @@ export async function POST(request: Request) {
 
     const isOrderAssetOwned = isPublicIdOwnedByOrder(oldPublicId, order.id);
     const isSharedAudio = isSharedAudioPublicId(oldPublicId);
+    const isR2Audio = isR2AudioPublicId(oldPublicId);
 
-    // Cegah penghapusan lintas-order (IDOR) dengan memeriksa kepemilikan folder order
-    if (!isOrderAssetOwned && !isSharedAudio) {
+    // Cegah penghapusan lintas-order (IDOR) dengan memeriksa kepemilikan folder order / audio
+    if (!isOrderAssetOwned && !isSharedAudio && !isR2Audio) {
       return NextResponse.json(
         { error: 'ASSET_OWNERSHIP_MISMATCH' },
         { status: 403 },
@@ -99,6 +93,31 @@ export async function POST(request: Request) {
         resourceType: true,
       },
     });
+
+    // Audio di Cloudflare R2 (`audio/...`) ter-deduplikasi lintas order melalui AudioAsset.
+    // Hapus hanya keterkaitannya di OrderAsset tanpa memanggil Cloudinary destroy.
+    if (isR2Audio) {
+      if (existingAsset) {
+        await prisma.orderAsset.delete({
+          where: { id: existingAsset.id },
+        });
+      }
+
+      return NextResponse.json({
+        ok: true,
+        deletedPublicId: oldPublicId,
+        storage: 'r2',
+        cloudinaryResult: 'preserved_r2_audio',
+      });
+    }
+
+    const creds = getCloudinaryCredentials();
+    if (!creds) {
+      return NextResponse.json(
+        { error: 'CLOUDINARY_NOT_CONFIGURED' },
+        { status: 500 },
+      );
+    }
 
     // Audio di folder bersama `truelove/audio` dapat ter-deduplikasi lintas order melalui AudioAsset.
     // Hapus hanya keterkaitannya di OrderAsset tanpa menghapus fisik Cloudinary jika sudah tercatat di AudioAsset.

@@ -16,8 +16,8 @@ const checkHashSchema = z.object({
 
 /**
  * POST /api/audio/check-hash
- * Memeriksa apakah file audio dengan SHA-256 hash identik sudah tersimpan di AudioAsset.
- * Jika sudah ada, kembalikan URL & metadata existing tanpa perlu upload ulang ke Cloudinary.
+ * Memeriksa apakah file audio dengan SHA-256 hash identik sudah tersimpan di AudioAsset (R2).
+ * Jika sudah ada di R2, kembalikan URL & metadata existing tanpa perlu upload ulang.
  */
 export async function POST(request: Request) {
   try {
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       },
     });
 
-    if (!existing) {
+    if (!existing || existing.secureUrl.includes('cloudinary.com')) {
       return NextResponse.json({ exists: false });
     }
 

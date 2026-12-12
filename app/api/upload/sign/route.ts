@@ -3,10 +3,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import {
-  ALLOWED_AUDIO_FORMATS_CSV,
   ALLOWED_IMAGE_FORMATS_CSV,
   IMAGE_INCOMING_TRANSFORMATION,
-  SHARED_AUDIO_FOLDER,
   getOrderAssetFolder,
   getOrderUploadQuotaLimit,
   isPublicIdOwnedByOrder,
@@ -102,6 +100,19 @@ export async function POST(request: Request) {
     const { submissionToken, slotType, slotKey, fileName, mimeType, fileSize } =
       parsed.data;
 
+    // Upload audio telah dipindahkan 100% ke Cloudflare R2 melalui POST /api/upload/audio.
+    // Route /api/upload/sign ini khusus untuk signed upload foto/gambar ke Cloudinary.
+    if (slotType === 'audio') {
+      return NextResponse.json(
+        {
+          error: 'USE_R2_AUDIO_ENDPOINT',
+          message:
+            'Unggah audio kini menggunakan Cloudflare R2 melalui /api/upload/audio.',
+        },
+        { status: 400 },
+      );
+    }
+
     // 1. Validasi token & status order harus PAID_AWAITING_SUBMISSION
     const order = await prisma.order.findUnique({
       where: { submissionToken },
@@ -124,20 +135,9 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Cek izin paket untuk custom audio
-    if (slotType === 'audio' && !order.allowCustomAudio) {
-      return NextResponse.json(
-        {
-          error: 'CUSTOM_AUDIO_NOT_ALLOWED',
-          message: 'Paket pesanan ini tidak mencakup unggah audio kustom.',
-        },
-        { status: 403 },
-      );
-    }
-
-    // 3. Validasi ketat format file & blokir SVG / script
+    // 2. Validasi ketat format foto & blokir SVG / script
     const fileValidation = validateUploadFileMeta({
-      slotType,
+      slotType: 'image',
       fileName,
       mimeType,
       fileSize,
@@ -153,7 +153,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 4. Hitung jumlah record OrderAsset untuk mencegah spam kuota (maxPhotos + 5)
+    // 3. Hitung jumlah record OrderAsset untuk mencegah spam kuota (maxPhotos + 5)
     const currentAssetCount = await prisma.orderAsset.count({
       where: { orderId: order.id },
     });
@@ -172,7 +172,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 5. Bangun signature Cloudinary berdurasi singkat
+    // 4. Bangun signature Cloudinary berdurasi singkat (khusus image)
     cloudinary.config({
       cloud_name: creds.cloudName,
       api_key: creds.apiKey,
@@ -180,37 +180,22 @@ export async function POST(request: Request) {
     });
 
     const timestamp = Math.floor(Date.now() / 1000);
-    const folder =
-      slotType === 'audio'
-        ? SHARED_AUDIO_FOLDER
-        : getOrderAssetFolder(order.id);
-    const allowedFormats =
-      slotType === 'image'
-        ? ALLOWED_IMAGE_FORMATS_CSV
-        : ALLOWED_AUDIO_FORMATS_CSV;
+    const folder = getOrderAssetFolder(order.id);
+    const allowedFormats = ALLOWED_IMAGE_FORMATS_CSV;
 
     // Untuk image: re-encode bersih menggunakan quality: auto:best & fetch_format: auto
     // TANPA width/height agar resolusi asli maksimal tetap terjaga.
-    const paramsToSign: Record<string, string | number> =
-      slotType === 'image'
-        ? {
-            allowed_formats: allowedFormats,
-            folder,
-            timestamp,
-            transformation: IMAGE_INCOMING_TRANSFORMATION,
-          }
-        : {
-            allowed_formats: allowedFormats,
-            folder,
-            timestamp,
-          };
+    const paramsToSign: Record<string, string | number> = {
+      allowed_formats: allowedFormats,
+      folder,
+      timestamp,
+      transformation: IMAGE_INCOMING_TRANSFORMATION,
+    };
 
     const signature = cloudinary.utils.api_sign_request(
       paramsToSign,
       creds.apiSecret,
     );
-
-    const cloudinaryResourceType = slotType === 'audio' ? 'video' : 'image';
 
     return NextResponse.json({
       signature,
@@ -219,10 +204,9 @@ export async function POST(request: Request) {
       apiKey: creds.apiKey,
       cloudName: creds.cloudName,
       slotKey,
-      resourceType: cloudinaryResourceType,
+      resourceType: 'image' as const,
       allowedFormats,
-      transformation:
-        slotType === 'image' ? IMAGE_INCOMING_TRANSFORMATION : undefined,
+      transformation: IMAGE_INCOMING_TRANSFORMATION,
       quota: {
         current: currentAssetCount,
         limit: quotaLimit,

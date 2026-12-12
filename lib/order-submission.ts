@@ -4,6 +4,7 @@ import { packages } from '@/config/packages';
 import { getTemplateById } from '@/config/templates';
 import { parseTimestampToSeconds } from '@/lib/audio-timestamp';
 import { CORE_TEXT_FIELD_KEYS } from '@/lib/package-permissions';
+import { isR2AudioUrl } from '@/lib/r2';
 import type { TemplateField, TemplateSchema } from '@/types/template';
 
 export const ALLOWED_IMAGE_FORMATS = [
@@ -14,7 +15,7 @@ export const ALLOWED_IMAGE_FORMATS = [
   'heic',
 ] as const;
 
-export const ALLOWED_AUDIO_FORMATS = ['mp3', 'm4a'] as const;
+export const ALLOWED_AUDIO_FORMATS = ['mp3', 'wav', 'm4a', 'ogg'] as const;
 
 export const ALLOWED_IMAGE_FORMATS_CSV = ALLOWED_IMAGE_FORMATS.join(',');
 export const ALLOWED_AUDIO_FORMATS_CSV = ALLOWED_AUDIO_FORMATS.join(',');
@@ -31,10 +32,17 @@ const ALLOWED_IMAGE_MIMES = new Set([
 const ALLOWED_AUDIO_MIMES = new Set([
   'audio/mpeg',
   'audio/mp3',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/wave',
+  'audio/vnd.wave',
   'audio/mp4',
   'audio/x-m4a',
   'audio/m4a',
   'audio/aac',
+  'audio/ogg',
+  'application/ogg',
+  'video/mp4',
 ]);
 
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB
@@ -151,9 +159,16 @@ export function generateSubmissionToken(): string {
 }
 
 export const SHARED_AUDIO_FOLDER = 'truelove/audio';
+export const R2_AUDIO_PREFIX = 'audio/';
 
 export function getOrderAssetFolder(orderId: string): string {
   return `truelove/orders/${orderId}`;
+}
+
+export function isR2AudioPublicId(publicId: string): boolean {
+  if (!publicId.startsWith(R2_AUDIO_PREFIX)) return false;
+  if (publicId.includes('..')) return false;
+  return publicId.length > R2_AUDIO_PREFIX.length;
 }
 
 export function isSharedAudioPublicId(publicId: string): boolean {
@@ -298,7 +313,7 @@ export function validateUploadFileMeta(input: {
       return {
         ok: false,
         code: 'UNSUPPORTED_AUDIO_FORMAT',
-        message: 'Format audio tidak didukung. Gunakan MP3 atau M4A.',
+        message: 'Format audio tidak didukung. Gunakan MP3, WAV, M4A, atau OGG.',
       };
     }
   }
@@ -307,7 +322,7 @@ export function validateUploadFileMeta(input: {
     return {
       ok: false,
       code: 'UNSUPPORTED_AUDIO_MIME',
-      message: 'Tipe file audio tidak valid. Gunakan MP3 atau M4A.',
+      message: 'Tipe file audio tidak valid. Gunakan MP3, WAV, M4A, atau OGG.',
     };
   }
 
@@ -421,12 +436,16 @@ function normalizeAudioSelection(
     if (!allowCustomAudio) return null;
     if (
       publicId &&
+      !isR2AudioPublicId(publicId) &&
       !isSharedAudioPublicId(publicId) &&
       !isPublicIdOwnedByOrder(publicId, orderId)
     ) {
       return null;
     }
-    if (!/^https:\/\/res\.cloudinary\.com\//i.test(secureUrl)) {
+    if (
+      !isR2AudioUrl(secureUrl) &&
+      !/^https:\/\/res\.cloudinary\.com\//i.test(secureUrl)
+    ) {
       return null;
     }
   }

@@ -3,7 +3,11 @@ import { NextResponse } from 'next/server';
 
 import { requireAdmin } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
-import { uploadToCloudinary } from '@/lib/upload';
+import {
+  r2Ready,
+  uploadAudioToR2,
+  validateAudioFileInput,
+} from '@/lib/r2';
 
 export const runtime = 'nodejs';
 
@@ -42,17 +46,46 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!r2Ready()) {
+      return NextResponse.json(
+        {
+          error: 'R2_NOT_CONFIGURED',
+          message: 'Konfigurasi Cloudflare R2 belum lengkap di environment.',
+        },
+        { status: 500 },
+      );
+    }
+
     const formData = await request.formData();
     const title = formData.get('title');
     const file = formData.get('file');
 
     if (typeof title !== 'string' || !title.trim()) {
-      return NextResponse.json({ error: 'TITLE_REQUIRED' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'TITLE_REQUIRED', message: 'Judul lagu wajib diisi.' },
+        { status: 400 },
+      );
     }
 
     if (!(file instanceof File) || file.size === 0) {
       return NextResponse.json(
-        { error: 'AUDIO_FILE_REQUIRED' },
+        {
+          error: 'AUDIO_FILE_REQUIRED',
+          message: 'Pilih file audio terlebih dahulu.',
+        },
+        { status: 400 },
+      );
+    }
+
+    const validation = validateAudioFileInput({
+      fileName: file.name,
+      mimeType: file.type,
+      fileSize: file.size,
+    });
+
+    if (!validation.ok) {
+      return NextResponse.json(
+        { error: validation.code, message: validation.message },
         { status: 400 },
       );
     }
@@ -64,27 +97,36 @@ export async function POST(request: Request) {
       where: { sha256Hash },
     });
 
-    const cloudinaryResult = existingAudio
+    const canReuseExisting =
+      existingAudio !== null &&
+      existingAudio.secureUrl.trim() !== '' &&
+      !existingAudio.secureUrl.includes('cloudinary.com');
+
+    const uploadResult = canReuseExisting
       ? {
           url: existingAudio.secureUrl,
-          publicId: existingAudio.publicId,
+          key: existingAudio.publicId,
         }
-      : await uploadToCloudinary(buffer, {
-          folder: 'truelove/audio',
-          resourceType: 'video',
+      : await uploadAudioToR2({
+          buffer,
+          fileName: file.name || `${title.trim()}.${validation.extension}`,
+          contentType: validation.contentType,
+          folder: 'audio/catalog',
         });
 
     await prisma.audioAsset.upsert({
       where: { sha256Hash },
       update: {
         title: title.trim(),
+        publicId: uploadResult.key,
+        secureUrl: uploadResult.url,
         isPublicLibrary: true,
       },
       create: {
         title: title.trim(),
         sha256Hash,
-        publicId: cloudinaryResult.publicId,
-        secureUrl: cloudinaryResult.url,
+        publicId: uploadResult.key,
+        secureUrl: uploadResult.url,
         isPublicLibrary: true,
       },
     });
@@ -92,14 +134,17 @@ export async function POST(request: Request) {
     const music = await prisma.music.create({
       data: {
         title: title.trim(),
-        url: cloudinaryResult.url,
-        publicId: cloudinaryResult.publicId,
+        url: uploadResult.url,
+        publicId: uploadResult.key,
       },
     });
 
     return NextResponse.json(music, { status: 201 });
   } catch (error) {
     console.error('[MUSIC_CREATE_ERROR]', error);
-    return NextResponse.json({ error: 'MUSIC_CREATE_FAILED' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'MUSIC_CREATE_FAILED', message: 'Lagu gagal diunggah ke R2.' },
+      { status: 500 },
+    );
   }
 }

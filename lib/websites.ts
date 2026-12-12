@@ -1,6 +1,10 @@
 import { prisma } from '@/lib/prisma';
 import { getTemplateById } from '@/config/templates';
 import { parseTimestampToSeconds } from '@/lib/audio-timestamp';
+import {
+  calculateWebsiteExpiry,
+  isWebsiteExpired,
+} from '@/lib/package-expiry';
 import { enforcePackagePermissions } from '@/lib/package-permissions';
 
 import {
@@ -22,12 +26,7 @@ function isPublicWebsite(website: WebsiteRecord, now = new Date()): boolean {
     return false;
   }
 
-  if (!website.expiresAt) {
-    return true;
-  }
-
-  const expiresAt = new Date(website.expiresAt);
-  return !Number.isNaN(expiresAt.getTime()) && expiresAt > now;
+  return !isWebsiteExpired(website.expiresAt, now);
 }
 
 function getStringContent(content: Record<string, any>, key: string): string {
@@ -212,31 +211,45 @@ function toWebsiteRecord(row: any): WebsiteRecord {
 
 export async function getWebsiteBySlug(
   slug: string,
+  options?: { includeExpired?: boolean },
 ): Promise<WebsiteRecord | null> {
+  const includeExpired = options?.includeExpired === true;
+
   if (!prisma) {
     if (process.env.NODE_ENV === 'production') {
       throw new Error('DATABASE_NOT_CONFIGURED');
     }
 
     const website = await getMockWebsiteBySlug(slug);
-    return website && isPublicWebsite(website) ? website : null;
+    if (!website) return null;
+    if (includeExpired) {
+      return website.status === 'published' || website.status === 'expired'
+        ? website
+        : null;
+    }
+    return isPublicWebsite(website) ? website : null;
   }
 
-  const row = await prisma.website.findUnique({
-    where: {
-      slug,
-      status: 'PUBLISHED',
-      OR: [
-        {
-          expiresAt: null,
+  const row = await prisma.website.findFirst({
+    where: includeExpired
+      ? {
+          slug,
+          status: { in: ['PUBLISHED', 'EXPIRED'] },
+        }
+      : {
+          slug,
+          status: 'PUBLISHED',
+          OR: [
+            {
+              expiresAt: null,
+            },
+            {
+              expiresAt: {
+                gt: new Date(),
+              },
+            },
+          ],
         },
-        {
-          expiresAt: {
-            gt: new Date(),
-          },
-        },
-      ],
-    },
 
     include: {
       template: true,
@@ -611,6 +624,10 @@ export async function createWebsite(
     resolvedMusic.musicUrl,
   );
 
+  const resolvedExpiresAt = input.expiresAt
+    ? new Date(input.expiresAt)
+    : calculateWebsiteExpiry(packageRecord.key);
+
   const row = await prisma.website.create({
     data: {
       slug: input.slug,
@@ -624,6 +641,8 @@ export async function createWebsite(
       content: content as Prisma.InputJsonValue,
 
       status: statusMap[input.status],
+
+      expiresAt: resolvedExpiresAt,
 
       publishedAt: input.status === 'published' ? new Date() : null,
 
@@ -678,6 +697,7 @@ export async function updateWebsiteWithMeta(
         id: true,
         slug: true,
         publishedAt: true,
+        expiresAt: true,
       },
     }),
     prisma.template.findUnique({
@@ -686,7 +706,7 @@ export async function updateWebsiteWithMeta(
     }),
     prisma.package.findUnique({
       where: { key: input.packageId },
-      select: { id: true, allowMusic: true },
+      select: { id: true, key: true, allowMusic: true },
     }),
   ]);
 
@@ -727,6 +747,14 @@ export async function updateWebsiteWithMeta(
   );
 
   const shouldPublish = input.status === 'published';
+  const resolvedExpiresAt =
+    input.expiresAt !== undefined
+      ? input.expiresAt
+        ? new Date(input.expiresAt)
+        : null
+      : shouldPublish && !existing.expiresAt
+        ? calculateWebsiteExpiry(packageRecord.key)
+        : existing.expiresAt;
 
   // Eksekusi update dalam satu operasi Prisma atomic
   const row = await prisma.website.update({
@@ -738,6 +766,7 @@ export async function updateWebsiteWithMeta(
       musicId: resolvedMusic.musicId,
       content: content as Prisma.InputJsonValue,
       status: statusMap[input.status],
+      expiresAt: resolvedExpiresAt,
       publishedAt: shouldPublish ? (existing.publishedAt ?? new Date()) : null,
 
       // Simpan media terbaru saat edit

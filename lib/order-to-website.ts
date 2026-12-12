@@ -2,6 +2,7 @@ import { revalidatePath } from 'next/cache';
 
 import type { Prisma } from '@/generated/prisma/client';
 import { parseTimestampToSeconds } from '@/lib/audio-timestamp';
+import { calculateWebsiteExpiry } from '@/lib/package-expiry';
 import { resolveOrderTemplateSchema } from '@/lib/order-submission';
 import { prisma } from '@/lib/prisma';
 import { generateUniqueWebsiteSlug } from '@/lib/slug';
@@ -81,6 +82,7 @@ export async function syncOrderToWebsite(orderId: string): Promise<{
         select: {
           id: true,
           slug: true,
+          expiresAt: true,
         },
       },
       assets: {
@@ -302,6 +304,9 @@ export async function syncOrderToWebsite(orderId: string): Promise<{
         packageId: packageRecord.id,
         musicId: resolvedMusicId,
         content: websiteContent as Prisma.InputJsonValue,
+        ...(order.website.expiresAt
+          ? {}
+          : { expiresAt: calculateWebsiteExpiry(packageRecord.key) }),
         media: {
           deleteMany: {},
           ...(websiteMediaRows.length > 0
@@ -334,6 +339,7 @@ export async function syncOrderToWebsite(orderId: string): Promise<{
         musicId: resolvedMusicId,
         content: websiteContent as Prisma.InputJsonValue,
         status: 'DRAFT',
+        expiresAt: calculateWebsiteExpiry(packageRecord.key),
         ...(websiteMediaRows.length > 0
           ? {
               media: {

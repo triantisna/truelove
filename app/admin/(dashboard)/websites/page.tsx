@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { listWebsites } from '@/lib/websites';
 import QRModalAction from '@/components/admin/QRModalAction';
 import DeleteWebsiteAction from '@/components/admin/DeleteWebsiteAction';
+import ExtendWebsiteExpiry from '@/components/admin/ExtendWebsiteExpiry';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ export default async function WebsitesPage() {
             <span>Slug</span>
             <span>Template</span>
             <span>Receiver</span>
-            <span>Status</span>
+            <span>Status &amp; Masa Aktif</span>
             <span>Actions</span>
           </div>
 
@@ -36,13 +37,27 @@ export default async function WebsitesPage() {
               <strong>/{site.slug}</strong>
               <span>{site.templateId}</span>
               <span>{site.receiverName}</span>
-              <span
-                className={`badge ${
-                  site.status === 'published' ? 'active' : ''
-                }`}
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                  alignItems: 'flex-start',
+                }}
               >
-                {site.status}
-              </span>
+                <span
+                  className={`badge ${
+                    site.status === 'published' ? 'active' : ''
+                  }`}
+                >
+                  {site.status}
+                </span>
+                <ExtendWebsiteExpiry
+                  websiteId={site.id}
+                  initialExpiresAt={site.expiresAt}
+                  compact
+                />
+              </div>
               <span
                 className="table-actions"
                 style={{ display: 'flex', gap: '16px', alignItems: 'center' }}

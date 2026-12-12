@@ -127,6 +127,7 @@ export const websiteInputSchema = z
     title: z.string().max(140).optional().default(''),
     message: z.string().max(5000).optional().default(''),
     eventDate: z.string().optional().nullable(),
+    expiresAt: z.string().datetime().optional().nullable(),
     musicId: z.string().optional().nullable(),
     musicUrl: z.string().url().optional().nullable().or(z.literal('')),
     musicStartTime: z.number().int().min(0).max(36000).optional().default(0),
