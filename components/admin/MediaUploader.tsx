@@ -65,7 +65,8 @@ export default function MediaUploader({
       }
 
       const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-      const { signature, timestamp, folder, apiKey } = signatureResult;
+      const { signature, timestamp, folder, apiKey, allowedFormats } =
+        signatureResult;
 
       if (
         typeof cloudName !== 'string' ||
@@ -86,6 +87,9 @@ export default function MediaUploader({
         formData.append('timestamp', String(timestamp));
         formData.append('signature', signature);
         formData.append('folder', folder);
+        if (typeof allowedFormats === 'string' && allowedFormats) {
+          formData.append('allowed_formats', allowedFormats);
+        }
 
         const response = await fetch(
           `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`,
@@ -173,7 +177,7 @@ export default function MediaUploader({
       <div className="media-uploader-header">
         <div className="media-uploader-title-group">
           <strong>{multiple ? 'Upload photos' : 'Upload image'}</strong>
-          <small>JPG, PNG, WEBP or GIF · max 10 MB</small>
+          <small>JPG, PNG, WEBP or HEIC · max 10 MB</small>
         </div>
 
         <button
@@ -190,7 +194,7 @@ export default function MediaUploader({
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept=".jpg,.jpeg,.png,.webp,.heic,image/jpeg,image/png,image/webp,image/heic"
         multiple={multiple}
         required={required && files.length === 0}
         hidden

@@ -180,10 +180,23 @@ export async function POST(request: Request) {
       },
     });
 
+    const whatsappNumber = getSanitizedAdminWhatsapp();
+
+    if (isAdmin) {
+      return NextResponse.json(
+        {
+          ok: true,
+          order,
+          whatsappNumber,
+        },
+        { status: 201 },
+      );
+    }
+
     return NextResponse.json(
       {
-        order,
-        whatsappNumber: getSanitizedAdminWhatsapp(),
+        ok: true,
+        whatsappNumber,
       },
       { status: 201 },
     );

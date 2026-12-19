@@ -8,7 +8,6 @@ import {
   getOrderAssetFolder,
   getOrderUploadQuotaLimit,
   isPublicIdOwnedByOrder,
-  isSharedAudioPublicId,
   validateUploadFileMeta,
 } from '@/lib/order-submission';
 import { prisma } from '@/lib/prisma';
@@ -17,7 +16,7 @@ export const runtime = 'nodejs';
 
 const signRequestSchema = z.object({
   submissionToken: z.string().trim().min(12).max(128),
-  slotType: z.enum(['image', 'audio']),
+  slotType: z.literal('image'),
   slotKey: z
     .string()
     .trim()
@@ -39,16 +38,8 @@ const registerAssetSchema = z.object({
     .regex(/^[a-zA-Z0-9_-]+$/),
   publicId: z.string().trim().min(1).max(300),
   secureUrl: z.string().trim().url().max(600),
-  resourceType: z.enum(['image', 'video', 'audio']),
+  resourceType: z.literal('image'),
   bytes: z.number().int().nonnegative().max(25 * 1024 * 1024),
-  sha256Hash: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(/^[a-f0-9]{64}$/)
-    .optional(),
-  title: z.string().trim().max(180).optional(),
-  artist: z.string().trim().max(120).optional(),
 });
 
 function getCloudinaryCredentials() {
@@ -97,21 +88,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const { submissionToken, slotType, slotKey, fileName, mimeType, fileSize } =
+    const { submissionToken, slotKey, fileName, mimeType, fileSize } =
       parsed.data;
-
-    // Upload audio telah dipindahkan 100% ke Cloudflare R2 melalui POST /api/upload/audio.
-    // Route /api/upload/sign ini khusus untuk signed upload foto/gambar ke Cloudinary.
-    if (slotType === 'audio') {
-      return NextResponse.json(
-        {
-          error: 'USE_R2_AUDIO_ENDPOINT',
-          message:
-            'Unggah audio kini menggunakan Cloudflare R2 melalui /api/upload/audio.',
-        },
-        { status: 400 },
-      );
-    }
 
     // 1. Validasi token & status order harus PAID_AWAITING_SUBMISSION
     const order = await prisma.order.findUnique({
@@ -256,9 +234,6 @@ export async function PUT(request: Request) {
       secureUrl,
       resourceType,
       bytes,
-      sha256Hash,
-      title,
-      artist,
     } = parsed.data;
 
     const order = await prisma.order.findUnique({
@@ -267,7 +242,6 @@ export async function PUT(request: Request) {
         id: true,
         orderStatus: true,
         maxPhotos: true,
-        allowCustomAudio: true,
       },
     });
 
@@ -278,20 +252,7 @@ export async function PUT(request: Request) {
       );
     }
 
-    const isAudioUpload = resourceType === 'audio' || resourceType === 'video';
-    if (isAudioUpload && !order.allowCustomAudio) {
-      return NextResponse.json(
-        { error: 'CUSTOM_AUDIO_NOT_ALLOWED' },
-        { status: 403 },
-      );
-    }
-
-    const ownershipValid = isAudioUpload
-      ? isSharedAudioPublicId(publicId) ||
-        isPublicIdOwnedByOrder(publicId, order.id)
-      : isPublicIdOwnedByOrder(publicId, order.id);
-
-    if (!ownershipValid) {
+    if (!isPublicIdOwnedByOrder(publicId, order.id)) {
       return NextResponse.json(
         { error: 'ASSET_OWNERSHIP_MISMATCH' },
         { status: 403 },
@@ -315,34 +276,6 @@ export async function PUT(request: Request) {
         { error: 'UPLOAD_QUOTA_EXCEEDED' },
         { status: 429 },
       );
-    }
-
-    let audioAssetRecord: {
-      id: string;
-      title: string;
-      secureUrl: string;
-      publicId: string;
-    } | null = null;
-
-    if (isAudioUpload && sha256Hash) {
-      audioAssetRecord = await prisma.audioAsset.upsert({
-        where: { sha256Hash },
-        update: {},
-        create: {
-          title: title || 'Custom Audio',
-          artist: artist || null,
-          sha256Hash,
-          publicId,
-          secureUrl,
-          isPublicLibrary: false,
-        },
-        select: {
-          id: true,
-          title: true,
-          secureUrl: true,
-          publicId: true,
-        },
-      });
     }
 
     const asset = await prisma.orderAsset.upsert({
@@ -370,10 +303,7 @@ export async function PUT(request: Request) {
       },
     });
 
-    return NextResponse.json(
-      { asset, audioAsset: audioAssetRecord },
-      { status: 201 },
-    );
+    return NextResponse.json({ asset }, { status: 201 });
   } catch (error) {
     if (error instanceof SyntaxError) {
       return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 });

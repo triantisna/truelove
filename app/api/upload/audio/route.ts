@@ -5,10 +5,12 @@ import { getOrderUploadQuotaLimit } from '@/lib/order-submission';
 import { prisma } from '@/lib/prisma';
 import {
   getRequestOrigin,
+  isMultipartBodyTooLarge,
   r2Ready,
   toPlayableAudioUrl,
   uploadAudioToR2,
   validateAudioFileInput,
+  verifyAudioMagicBytes,
 } from '@/lib/r2';
 
 export const runtime = 'nodejs';
@@ -35,6 +37,16 @@ export async function POST(request: Request) {
           message: 'Penyimpanan audio Cloudflare R2 belum terkonfigurasi.',
         },
         { status: 500 },
+      );
+    }
+
+    if (isMultipartBodyTooLarge(request)) {
+      return NextResponse.json(
+        {
+          error: 'PAYLOAD_TOO_LARGE',
+          message: 'Ukuran unggahan melebihi batas maksimal 16 MB.',
+        },
+        { status: 413 },
       );
     }
 
@@ -131,8 +143,17 @@ export async function POST(request: Request) {
       );
     }
 
-    // 5. Hitung SHA-256 & cek deduplikasi AudioAsset (hanya reuse jika bukan URL Cloudinary lama)
+    // 5. Verifikasi magic bytes audio sebelum memproses/mengunggah ke R2
     const buffer = Buffer.from(await file.arrayBuffer());
+    const magicCheck = verifyAudioMagicBytes(buffer, validation.extension);
+    if (!magicCheck.ok) {
+      return NextResponse.json(
+        { error: magicCheck.code, message: magicCheck.message },
+        { status: 400 },
+      );
+    }
+
+    // 6. Hitung SHA-256 & cek deduplikasi AudioAsset (hanya reuse jika bukan URL Cloudinary lama)
     const sha256Hash = createHash('sha256').update(buffer).digest('hex');
 
     const baseTitle =

@@ -10,6 +10,7 @@ export const ALLOWED_R2_AUDIO_EXTENSIONS = ['mp3', 'wav', 'm4a', 'ogg'] as const
 export type AllowedAudioExtension = (typeof ALLOWED_R2_AUDIO_EXTENSIONS)[number];
 
 export const MAX_R2_AUDIO_BYTES = 15 * 1024 * 1024; // 15 MB
+export const MAX_AUDIO_MULTIPART_BYTES = 16 * 1024 * 1024; // 16 MB (termasuk overhead multipart)
 export const AUDIO_STREAM_PATH_PREFIX = '/api/audio/stream';
 
 const AUDIO_EXTENSION_TO_CONTENT_TYPE: Record<AllowedAudioExtension, string> = {
@@ -393,6 +394,89 @@ export function validateAudioFileInput(input: {
     extension: ext,
     contentType: inferAudioContentType(fileName, lowerMime),
   };
+}
+
+/**
+ * Mengecek header Content-Length sebelum membaca body multipart (mencegah OOM di Workers).
+ */
+export function isMultipartBodyTooLarge(
+  request: Request,
+  maxBytes = MAX_AUDIO_MULTIPART_BYTES,
+): boolean {
+  const rawLength = request.headers.get('content-length');
+  if (!rawLength) return false;
+  const parsed = Number(rawLength);
+  return Number.isFinite(parsed) && parsed > maxBytes;
+}
+
+/**
+ * Memverifikasi magic bytes biner audio agar file non-audio (HTML/SVG/JS/biner lain)
+ * yang mengganti ekstensi atau MIME header tetap ditolak di sisi server.
+ */
+export function verifyAudioMagicBytes(
+  buffer: Buffer | Uint8Array,
+  expectedExtension?: AllowedAudioExtension,
+):
+  | { ok: true; detectedFormat: AllowedAudioExtension }
+  | { ok: false; code: string; message: string } {
+  if (!buffer || buffer.byteLength < 12) {
+    return {
+      ok: false,
+      code: 'INVALID_AUDIO_SIGNATURE',
+      message: 'File terlalu kecil atau bukan berkas audio yang valid.',
+    };
+  }
+
+  const b = buffer;
+
+  // MP3: header ID3 ("ID3") atau MPEG frame sync (0xFF 0xE0..0xFF)
+  const isMp3 =
+    (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) ||
+    (b[0] === 0xff && (b[1] & 0xe0) === 0xe0);
+
+  // WAV: "RIFF" (0..3) + "WAVE" (8..11)
+  const isWav =
+    b[0] === 0x52 &&
+    b[1] === 0x49 &&
+    b[2] === 0x46 &&
+    b[3] === 0x46 &&
+    b[8] === 0x57 &&
+    b[9] === 0x41 &&
+    b[10] === 0x56 &&
+    b[11] === 0x45;
+
+  // M4A / MP4 ISO BMFF: "ftyp" pada offset 4..7
+  const isM4a =
+    b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70;
+
+  // OGG: "OggS" (0..3)
+  const isOgg =
+    b[0] === 0x4f && b[1] === 0x67 && b[2] === 0x67 && b[3] === 0x53;
+
+  let detectedFormat: AllowedAudioExtension | null = null;
+  if (isMp3) detectedFormat = 'mp3';
+  else if (isWav) detectedFormat = 'wav';
+  else if (isM4a) detectedFormat = 'm4a';
+  else if (isOgg) detectedFormat = 'ogg';
+
+  if (!detectedFormat) {
+    return {
+      ok: false,
+      code: 'INVALID_AUDIO_SIGNATURE',
+      message:
+        'Isi file tidak cocok dengan format audio valid (.mp3, .wav, .m4a, atau .ogg).',
+    };
+  }
+
+  if (expectedExtension && detectedFormat !== expectedExtension) {
+    return {
+      ok: false,
+      code: 'AUDIO_SIGNATURE_MISMATCH',
+      message: `Isi file terdeteksi sebagai .${detectedFormat}, tidak sesuai dengan ekstensi .${expectedExtension}.`,
+    };
+  }
+
+  return { ok: true, detectedFormat };
 }
 
 function sanitizeAudioFileName(

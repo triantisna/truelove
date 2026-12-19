@@ -134,6 +134,8 @@ function buildBaseAudioHeaders(params: {
   headers.set('Content-Type', params.contentType || 'audio/mpeg');
   headers.set('Accept-Ranges', 'bytes');
   headers.set('Cache-Control', IMMUTABLE_CACHE_CONTROL);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Cross-Origin-Resource-Policy', 'same-origin');
 
   if (typeof params.contentLength === 'number' && params.contentLength >= 0) {
     headers.set('Content-Length', String(params.contentLength));
@@ -148,6 +150,14 @@ function buildBaseAudioHeaders(params: {
   return headers;
 }
 
+function isEmptyOrMalformedRange(rangeHeader: string): boolean {
+  const trimmed = rangeHeader.trim().toLowerCase();
+  if (trimmed === 'bytes=-') {
+    return true;
+  }
+  return !/^bytes=(?:\d+-\d*|-\d+)$/i.test(trimmed);
+}
+
 export async function HEAD(
   request: Request,
   context: { params: Promise<{ key: string[] }> },
@@ -160,6 +170,10 @@ export async function HEAD(
     }
 
     const rangeHeader = request.headers.get('range');
+    if (rangeHeader && isEmptyOrMalformedRange(rangeHeader)) {
+      return new Response(null, { status: 416 });
+    }
+
     const r2Bucket = await getCloudflareR2Bucket();
 
     let contentType = inferAudioContentType(objectKey);
@@ -232,6 +246,10 @@ export async function GET(
     }
 
     const rangeHeader = request.headers.get('range');
+    if (rangeHeader && isEmptyOrMalformedRange(rangeHeader)) {
+      return new Response(null, { status: 416 });
+    }
+
     const r2Bucket = await getCloudflareR2Bucket();
 
     // 1. Prioritas: Cloudflare R2 native binding (nol overhead signing di Workers)
@@ -297,18 +315,6 @@ export async function GET(
         { error: 'R2_NOT_CONFIGURED' },
         { status: 503 },
       );
-    }
-
-    // Jika ada header Range, validasi format bytes=... sebelum diteruskan ke S3
-    if (rangeHeader && !/^bytes=\d*-\d*$/i.test(rangeHeader.trim())) {
-      const headObj = await headAudioObjectFromR2(objectKey).catch(() => null);
-      if (!headObj) {
-        return NextResponse.json({ error: 'AUDIO_NOT_FOUND' }, { status: 404 });
-      }
-      return new Response(null, {
-        status: 416,
-        headers: { 'Content-Range': `bytes */${headObj.contentLength}` },
-      });
     }
 
     const result = await getAudioObjectFromR2({

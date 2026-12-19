@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { getRequestOrigin, toPlayableAudioUrl } from '@/lib/r2';
 
@@ -18,7 +19,10 @@ const checkHashSchema = z.object({
 /**
  * POST /api/audio/check-hash
  * Memeriksa apakah file audio dengan SHA-256 hash identik sudah tersimpan di AudioAsset (R2).
- * Jika sudah ada di R2, kembalikan URL & metadata existing tanpa perlu upload ulang.
+ * - Admin (`role === 'ADMIN'`): boleh cek seluruh pustaka & audio kustom tanpa submissionToken.
+ * - Pembeli dengan `submissionToken` valid (`PAID_AWAITING_SUBMISSION` & `allowCustomAudio`):
+ *   boleh cek seluruh AudioAsset (termasuk deduplikasi audio kustom).
+ * - Pemanggil publik tanpa token valid: dibatasi hanya pada `isPublicLibrary: true`.
  */
 export async function POST(request: Request) {
   try {
@@ -39,6 +43,32 @@ export async function POST(request: Request) {
       );
     }
 
+    let isAdmin = false;
+    try {
+      const session = await auth();
+      isAdmin = session?.user?.role === 'ADMIN';
+    } catch {
+      // Aman diabaikan untuk request publik tanpa sesi
+    }
+
+    let canCheckPrivateAssets = isAdmin;
+
+    if (!canCheckPrivateAssets && parsed.data.submissionToken) {
+      const order = await prisma.order.findUnique({
+        where: { submissionToken: parsed.data.submissionToken },
+        select: {
+          orderStatus: true,
+          allowCustomAudio: true,
+        },
+      });
+
+      canCheckPrivateAssets = Boolean(
+        order &&
+          order.orderStatus === 'PAID_AWAITING_SUBMISSION' &&
+          order.allowCustomAudio,
+      );
+    }
+
     const existing = await prisma.audioAsset.findUnique({
       where: { sha256Hash: parsed.data.sha256Hash },
       select: {
@@ -47,10 +77,15 @@ export async function POST(request: Request) {
         artist: true,
         publicId: true,
         secureUrl: true,
+        isPublicLibrary: true,
       },
     });
 
-    if (!existing || existing.secureUrl.includes('cloudinary.com')) {
+    if (
+      !existing ||
+      existing.secureUrl.includes('cloudinary.com') ||
+      (!canCheckPrivateAssets && !existing.isPublicLibrary)
+    ) {
       return NextResponse.json({ exists: false });
     }
 

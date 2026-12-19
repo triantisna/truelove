@@ -2,6 +2,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import { NextResponse } from 'next/server';
 
 import { requireAdmin } from '@/lib/admin-auth';
+import { ALLOWED_IMAGE_FORMATS_CSV } from '@/lib/order-submission';
 
 export const runtime = 'nodejs';
 
@@ -30,8 +31,13 @@ export async function GET() {
 
   const timestamp = Math.round(new Date().getTime() / 1000);
   const folder = 'truelove';
+  const allowedFormats = ALLOWED_IMAGE_FORMATS_CSV;
   const signature = cloudinary.utils.api_sign_request(
-    { timestamp, folder },
+    {
+      allowed_formats: allowedFormats,
+      folder,
+      timestamp,
+    },
     apiSecret,
   );
 
@@ -40,5 +46,6 @@ export async function GET() {
     timestamp,
     folder,
     apiKey,
+    allowedFormats,
   });
 }
