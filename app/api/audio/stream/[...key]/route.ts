@@ -106,14 +106,14 @@ async function getCloudflareR2Bucket(): Promise<CloudflareR2Bucket | null> {
   try {
     const ctx = await getCloudflareContext({ async: true });
     const envObj = ctx?.env as Record<string, unknown> | undefined;
-    const candidate = envObj?.['R2_BUCKET'];
+    const candidate = envObj?.['R2_BUCKET'] as
+      | Partial<CloudflareR2Bucket>
+      | undefined;
     if (
       candidate &&
       typeof candidate === 'object' &&
-      'get' in candidate &&
-      'head' in candidate &&
-      typeof (candidate as CloudflareR2Bucket).get === 'function' &&
-      typeof (candidate as CloudflareR2Bucket).head === 'function'
+      typeof candidate.get === 'function' &&
+      typeof candidate.head === 'function'
     ) {
       return candidate as CloudflareR2Bucket;
     }

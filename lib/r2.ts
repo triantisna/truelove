@@ -82,22 +82,53 @@ function readR2Config(): R2Config | null {
   };
 }
 
+function assertR2S3Config(config: R2S3Config | null): R2S3Config {
+  if (
+    !config ||
+    !config.accountId ||
+    !config.accessKeyId ||
+    !config.secretAccessKey ||
+    !config.bucketName
+  ) {
+    throw new Error(
+      'Missing R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME)',
+    );
+  }
+  return config;
+}
+
 let cachedClientKey = '';
 let cachedS3Client: S3Client | null = null;
 
 function getR2Client(config: R2S3Config): S3Client {
-  const clientKey = `${config.accountId}:${config.accessKeyId}`;
+  const validConfig = assertR2S3Config(config);
+  const clientKey = `${validConfig.accountId}:${validConfig.accessKeyId}`;
   if (cachedS3Client && cachedClientKey === clientKey) {
     return cachedS3Client;
   }
 
+  // Setel seluruh opsi konfigurasi secara statis agar @aws-sdk/client-s3 tidak pernah
+  // memanggil loadSharedConfigFiles / fs.readFile di runtime Cloudflare Workers.
   cachedS3Client = new S3Client({
     region: 'auto',
-    endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
+    endpoint: `https://${validConfig.accountId}.r2.cloudflarestorage.com`,
     credentials: {
-      accessKeyId: config.accessKeyId,
-      secretAccessKey: config.secretAccessKey,
+      accessKeyId: validConfig.accessKeyId,
+      secretAccessKey: validConfig.secretAccessKey,
     },
+    forcePathStyle: true,
+    useDualstackEndpoint: false,
+    useFipsEndpoint: false,
+    useArnRegion: false,
+    defaultsMode: 'standard',
+    maxAttempts: 3,
+    retryMode: 'standard',
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
+    disableS3ExpressSessionAuth: true,
+    authSchemePreference: ['sigv4'],
+    sigv4aSigningRegionSet: ['auto'],
+    userAgentAppId: 'truelove',
   });
   cachedClientKey = clientKey;
   return cachedS3Client;
@@ -544,9 +575,10 @@ export async function uploadAudioToR2({
   contentType,
   folder = 'audio',
 }: UploadAudioToR2Params): Promise<UploadAudioToR2Result> {
-  const config = readR2Config();
-  if (!config) {
-    throw new Error('R2_NOT_CONFIGURED');
+  const s3Config = assertR2S3Config(readR2S3Config());
+  const publicUrl = getR2PublicUrlPrefix();
+  if (!publicUrl) {
+    throw new Error('Missing R2_PUBLIC_URL');
   }
 
   const resolvedContentType = inferAudioContentType(fileName, contentType);
@@ -558,11 +590,11 @@ export async function uploadAudioToR2({
     '',
   );
 
-  const client = getR2Client(config);
+  const client = getR2Client(s3Config);
 
   await client.send(
     new PutObjectCommand({
-      Bucket: config.bucketName,
+      Bucket: s3Config.bucketName,
       Key: key,
       Body: buffer,
       ContentType: resolvedContentType,
@@ -570,7 +602,7 @@ export async function uploadAudioToR2({
     }),
   );
 
-  const url = `${config.publicUrl}/${key}`;
+  const url = `${publicUrl}/${key}`;
 
   return {
     url,
@@ -589,11 +621,7 @@ export type R2AudioHeadResult = {
 export async function headAudioObjectFromR2(
   key: string,
 ): Promise<R2AudioHeadResult | null> {
-  const config = readR2S3Config();
-  if (!config) {
-    throw new Error('R2_NOT_CONFIGURED');
-  }
-
+  const config = assertR2S3Config(readR2S3Config());
   const client = getR2Client(config);
 
   try {
@@ -641,11 +669,7 @@ export async function getAudioObjectFromR2(params: {
   key: string;
   range?: string | null;
 }): Promise<R2AudioStreamResult> {
-  const config = readR2S3Config();
-  if (!config) {
-    throw new Error('R2_NOT_CONFIGURED');
-  }
-
+  const config = assertR2S3Config(readR2S3Config());
   const client = getR2Client(config);
 
   try {

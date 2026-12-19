@@ -19,6 +19,12 @@
       "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:5432/postgres"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "R2_BUCKET",
+      "bucket_name": "truelove-media"
+    }
+  ],
   "rules": [
     {
       "type": "CompiledWasm",
