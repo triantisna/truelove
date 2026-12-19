@@ -40,8 +40,7 @@ const mockData: Record<string, any> = {
   soundtrackArtist: 'Tulus',
   soundtrackMessage:
     'Lagu ini pertama kali kita dengar bersama di dalam mobil, waktu macet panjang di tol Cipularang. Kamu ikut bernyanyi dengan nada yang meleset, dan aku diam-diam merekam suaramu.\n\nSejak itu, setiap kali lagu ini diputar, aku selalu teringat tawamu. Bagiku, kamu adalah lagu yang tidak pernah bosan kuputar ulang.',
-  backgroundMusic:
-    'https://res.cloudinary.com/oxzkml7u/video/upload/v1789622686/truelove/music/ytdnbb4hsfeuafh1tpgg.mp3',
+  backgroundMusic: '',
 
   // Epilogue & Credits
   epilogueTitle: 'Bersambung ke Selamanya',

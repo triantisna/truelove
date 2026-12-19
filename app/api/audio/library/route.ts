@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { prisma } from '@/lib/prisma';
+import { getRequestOrigin, toPlayableAudioUrl } from '@/lib/r2';
 
 export const runtime = 'nodejs';
 
@@ -18,7 +19,7 @@ export type PublicAudioLibraryTrack = {
  * Mengambil daftar lagu publik (isPublicLibrary: true) dari tabel AudioAsset,
  * sekaligus menggabungkan koleksi Music admin yang belum masuk AudioAsset agar selalu sinkron.
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
     if (!prisma) {
       return NextResponse.json(
@@ -26,6 +27,8 @@ export async function GET() {
         { status: 503 },
       );
     }
+
+    const origin = getRequestOrigin(request);
 
     const [audioAssets, legacyMusic] = await Promise.all([
       prisma.audioAsset.findMany({
@@ -54,26 +57,30 @@ export async function GET() {
     const tracks: PublicAudioLibraryTrack[] = [];
 
     for (const item of audioAssets) {
-      if (!item.secureUrl || seenUrls.has(item.secureUrl)) continue;
-      seenUrls.add(item.secureUrl);
+      if (!item.secureUrl) continue;
+      const playableUrl = toPlayableAudioUrl(item.secureUrl, origin);
+      if (seenUrls.has(playableUrl)) continue;
+      seenUrls.add(playableUrl);
       tracks.push({
         id: item.id,
         title: item.title,
         artist: item.artist,
-        secureUrl: item.secureUrl,
+        secureUrl: playableUrl,
         publicId: item.publicId,
         source: 'audio_asset',
       });
     }
 
     for (const item of legacyMusic) {
-      if (!item.url || seenUrls.has(item.url)) continue;
-      seenUrls.add(item.url);
+      if (!item.url) continue;
+      const playableUrl = toPlayableAudioUrl(item.url, origin);
+      if (seenUrls.has(playableUrl)) continue;
+      seenUrls.add(playableUrl);
       tracks.push({
         id: item.id,
         title: item.title,
         artist: null,
-        secureUrl: item.url,
+        secureUrl: playableUrl,
         publicId: item.publicId ?? '',
         source: 'music',
       });

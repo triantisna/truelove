@@ -6,6 +6,7 @@ import {
   isWebsiteExpired,
 } from '@/lib/package-expiry';
 import { enforcePackagePermissions } from '@/lib/package-permissions';
+import { toCanonicalR2AudioUrl, toPlayableAudioUrl } from '@/lib/r2';
 
 import {
   getWebsiteBySlug as getMockWebsiteBySlug,
@@ -99,7 +100,7 @@ function rehydrateMediaIntoContent(
   return hydrated;
 }
 
-function toWebsiteRecord(row: any): WebsiteRecord {
+function toWebsiteRecord(row: any, baseUrl?: string): WebsiteRecord {
   const templateKey = row.template?.key ?? row.templateId;
   const hydratedContent = rehydrateMediaIntoContent(
     (row.content ?? {}) as Record<string, any>,
@@ -112,9 +113,13 @@ function toWebsiteRecord(row: any): WebsiteRecord {
     getStringContent(hydratedContent, 'backgroundMusic') ||
     getStringContent(hydratedContent, 'music');
 
-  const resolvedMusicUrl = allowMusic
+  const rawResolvedMusicUrl = allowMusic
     ? (row.music?.url ??
       (isValidAudioUrl(rawContentMusic) ? rawContentMusic.trim() : ''))
+    : '';
+
+  const resolvedMusicUrl = rawResolvedMusicUrl
+    ? toPlayableAudioUrl(rawResolvedMusicUrl, baseUrl)
     : '';
 
   const resolvedMusicStartTime = allowMusic
@@ -211,7 +216,7 @@ function toWebsiteRecord(row: any): WebsiteRecord {
 
 export async function getWebsiteBySlug(
   slug: string,
-  options?: { includeExpired?: boolean },
+  options?: { includeExpired?: boolean; baseUrl?: string },
 ): Promise<WebsiteRecord | null> {
   const includeExpired = options?.includeExpired === true;
 
@@ -270,11 +275,12 @@ export async function getWebsiteBySlug(
     return null;
   }
 
-  return toWebsiteRecord(row);
+  return toWebsiteRecord(row, options?.baseUrl);
 }
 
 export async function getWebsiteById(
   id: string,
+  options?: { baseUrl?: string },
 ): Promise<WebsiteRecord | null> {
   if (!prisma) {
     throw new Error('DATABASE_NOT_CONFIGURED');
@@ -304,7 +310,7 @@ export async function getWebsiteById(
     return null;
   }
 
-  return toWebsiteRecord(row);
+  return toWebsiteRecord(row, options?.baseUrl);
 }
 
 export async function listWebsites(): Promise<WebsiteRecord[]> {
@@ -332,7 +338,7 @@ export async function listWebsites(): Promise<WebsiteRecord[]> {
     },
   });
 
-  return rows.map(toWebsiteRecord);
+  return rows.map((row) => toWebsiteRecord(row));
 }
 
 export async function websiteStats() {
@@ -481,11 +487,14 @@ async function resolveMusicSelection(
   }
 
   if (isValidAudioUrl(rawContentBg)) {
-    return { musicId: null, musicUrl: rawContentBg };
+    return { musicId: null, musicUrl: toCanonicalR2AudioUrl(rawContentBg) };
   }
 
   if (isValidAudioUrl(input.musicUrl)) {
-    return { musicId: null, musicUrl: input.musicUrl.trim() };
+    return {
+      musicId: null,
+      musicUrl: toCanonicalR2AudioUrl(input.musicUrl.trim()),
+    };
   }
 
   return { musicId: null, musicUrl: '' };

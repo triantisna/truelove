@@ -4,6 +4,7 @@ import ExpiredWebsiteView from '@/components/website/ExpiredWebsiteView';
 import { getTemplateById } from '@/config/templates';
 import { env } from '@/lib/env';
 import { isWebsiteExpired } from '@/lib/package-expiry';
+import { getServerRequestOrigin } from '@/lib/request-origin';
 import { WebsiteRenderer } from '@/lib/website-renderer';
 import { getWebsiteBySlug } from '@/lib/websites';
 
@@ -28,7 +29,11 @@ export async function generateMetadata({
     };
   }
 
-  const website = await getWebsiteBySlug(slug, { includeExpired: true });
+  const requestOrigin = await getServerRequestOrigin();
+  const website = await getWebsiteBySlug(slug, {
+    includeExpired: true,
+    baseUrl: requestOrigin,
+  });
 
   if (
     !website ||
@@ -148,7 +153,11 @@ export default async function PublicGiftPage({
     notFound();
   }
 
-  const website = await getWebsiteBySlug(slug, { includeExpired: true });
+  const requestOrigin = await getServerRequestOrigin();
+  const website = await getWebsiteBySlug(slug, {
+    includeExpired: true,
+    baseUrl: requestOrigin,
+  });
 
   if (
     !website ||

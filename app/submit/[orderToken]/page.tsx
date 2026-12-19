@@ -5,6 +5,7 @@ import ClientSubmissionForm from '@/components/submit/ClientSubmissionForm';
 import { env } from '@/lib/env';
 import { toPublicOrderSubmissionDTO } from '@/lib/order-submission';
 import { prisma } from '@/lib/prisma';
+import { getServerRequestOrigin } from '@/lib/request-origin';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,7 +84,8 @@ export default async function ClientSubmissionPage({
     notFound();
   }
 
-  const publicOrder = toPublicOrderSubmissionDTO(order);
+  const baseUrl = await getServerRequestOrigin();
+  const publicOrder = toPublicOrderSubmissionDTO(order, baseUrl);
 
   return (
     <ClientSubmissionForm

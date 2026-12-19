@@ -4,7 +4,11 @@ import { packages } from '@/config/packages';
 import { getTemplateById } from '@/config/templates';
 import { parseTimestampToSeconds } from '@/lib/audio-timestamp';
 import { CORE_TEXT_FIELD_KEYS } from '@/lib/package-permissions';
-import { isR2AudioUrl } from '@/lib/r2';
+import {
+  isR2AudioUrl,
+  toCanonicalR2AudioUrl,
+  toPlayableAudioUrl,
+} from '@/lib/r2';
 import type { TemplateField, TemplateSchema } from '@/types/template';
 
 export const ALLOWED_IMAGE_FORMATS = [
@@ -423,7 +427,7 @@ function normalizeAudioSelection(
         ? record.url.trim()
         : '';
 
-  if (!secureUrl || !/^https?:\/\//i.test(secureUrl)) {
+  if (!secureUrl || (!/^https?:\/\//i.test(secureUrl) && !secureUrl.startsWith('/api/audio/stream/'))) {
     return null;
   }
 
@@ -450,6 +454,8 @@ function normalizeAudioSelection(
     }
   }
 
+  const canonicalSecureUrl = toCanonicalR2AudioUrl(secureUrl);
+
   const title =
     typeof record.title === 'string'
       ? record.title.trim().slice(0, 180)
@@ -470,7 +476,7 @@ function normalizeAudioSelection(
 
   return {
     source,
-    secureUrl,
+    secureUrl: canonicalSecureUrl,
     ...(publicId ? { publicId } : {}),
     ...(title ? { title } : {}),
     ...(artist ? { artist } : {}),
@@ -678,39 +684,42 @@ export function sanitizeOrderSubmissionData(params: {
   return { ok: true, data: sanitized };
 }
 
-export function toPublicOrderSubmissionDTO(order: {
-  submissionToken: string;
-  desiredSlug?: string | null;
-  customerName: string;
-  occasion: string;
-  orderStatus: string;
-  paymentStatus: string;
-  packageTier: string;
-  maxPhotos: number;
-  allowCustomAudio: boolean;
-  submissionData: unknown;
-  website?: {
-    slug: string;
-  } | null;
-  template?: {
-    key: string;
-    name: string;
-    schema: unknown;
-  } | null;
-  package?: {
-    key: string;
-    name: string;
-    allowText: boolean;
-    allowMusic: boolean;
-  } | null;
-  assets?: Array<{
-    slotKey: string;
-    publicId: string;
-    secureUrl: string;
-    resourceType: string;
-    bytes: number;
-  }>;
-}): PublicOrderSubmissionDTO {
+export function toPublicOrderSubmissionDTO(
+  order: {
+    submissionToken: string;
+    desiredSlug?: string | null;
+    customerName: string;
+    occasion: string;
+    orderStatus: string;
+    paymentStatus: string;
+    packageTier: string;
+    maxPhotos: number;
+    allowCustomAudio: boolean;
+    submissionData: unknown;
+    website?: {
+      slug: string;
+    } | null;
+    template?: {
+      key: string;
+      name: string;
+      schema: unknown;
+    } | null;
+    package?: {
+      key: string;
+      name: string;
+      allowText: boolean;
+      allowMusic: boolean;
+    } | null;
+    assets?: Array<{
+      slotKey: string;
+      publicId: string;
+      secureUrl: string;
+      resourceType: string;
+      bytes: number;
+    }>;
+  },
+  baseUrl?: string,
+): PublicOrderSubmissionDTO {
   const quota = resolvePackageQuota(
     order.package?.key ?? order.packageTier,
     order.allowCustomAudio,
@@ -725,12 +734,34 @@ export function toPublicOrderSubmissionDTO(order: {
     order.template?.schema,
   );
 
-  const submissionData =
+  const rawSubmissionData =
     order.submissionData &&
     typeof order.submissionData === 'object' &&
     !Array.isArray(order.submissionData)
-      ? (order.submissionData as Record<string, unknown>)
+      ? ({ ...(order.submissionData as Record<string, unknown>) })
       : null;
+
+  if (rawSubmissionData) {
+    for (const musicKey of ['backgroundMusic', 'music'] as const) {
+      const val = rawSubmissionData[musicKey];
+      if (typeof val === 'string' && isR2AudioUrl(val)) {
+        rawSubmissionData[musicKey] = toPlayableAudioUrl(val, baseUrl);
+      } else if (
+        typeof val === 'object' &&
+        val !== null &&
+        !Array.isArray(val)
+      ) {
+        const audioRec = { ...(val as Record<string, unknown>) };
+        if (
+          typeof audioRec.secureUrl === 'string' &&
+          isR2AudioUrl(audioRec.secureUrl)
+        ) {
+          audioRec.secureUrl = toPlayableAudioUrl(audioRec.secureUrl, baseUrl);
+          rawSubmissionData[musicKey] = audioRec;
+        }
+      }
+    }
+  }
 
   return {
     submissionToken: order.submissionToken,
@@ -748,11 +779,14 @@ export function toPublicOrderSubmissionDTO(order: {
     templateKey: order.template?.key ?? null,
     templateName: order.template?.name ?? null,
     schema,
-    submissionData,
+    submissionData: rawSubmissionData,
     assets: (order.assets ?? []).map((asset) => ({
       slotKey: asset.slotKey,
       publicId: asset.publicId,
-      secureUrl: asset.secureUrl,
+      secureUrl:
+        asset.resourceType === 'audio' || asset.resourceType === 'video'
+          ? toPlayableAudioUrl(asset.secureUrl, baseUrl)
+          : asset.secureUrl,
       resourceType: asset.resourceType,
       bytes: asset.bytes,
     })),

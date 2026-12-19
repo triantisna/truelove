@@ -93,6 +93,7 @@ export default function CreateWebsiteForm({
 
   const [saving, setSaving] = useState(false);
   const [selectedMusic, setSelectedMusic] = useState<MusicOption | null>(null);
+  const [previewAudioError, setPreviewAudioError] = useState('');
 
   const [saveState, setSaveState] = useState<SaveState>({
     type: 'idle',
@@ -208,7 +209,10 @@ export default function CreateWebsiteForm({
           {field.required ? ' *' : ''}
           <MusicPicker
             onChange={(eventValue) => updateContent(field.key, eventValue)}
-            onSelectMusic={setSelectedMusic}
+            onSelectMusic={(music) => {
+              setSelectedMusic(music);
+              setPreviewAudioError('');
+            }}
             required={field.required === true}
             value={value}
           />
@@ -505,11 +509,34 @@ export default function CreateWebsiteForm({
                   🎵 {selectedMusic.title}
                 </small>
                 <audio
+                  key={selectedMusic.url}
                   controls
-                  preload="none"
+                  preload="metadata"
                   src={selectedMusic.url}
+                  onLoadedMetadata={() => setPreviewAudioError('')}
+                  onError={() => {
+                    console.warn(
+                      '[CreateWebsiteForm] Gagal memuat audio preview:',
+                      selectedMusic.url,
+                    );
+                    setPreviewAudioError(
+                      'Audio gagal dimuat. Pastikan koneksi atau endpoint stream aktif.',
+                    );
+                  }}
                   style={{ width: '100%', maxWidth: '220px', height: '32px' }}
                 />
+                {previewAudioError ? (
+                  <small
+                    role="alert"
+                    style={{
+                      color: '#b42318',
+                      fontSize: '0.72rem',
+                      textAlign: 'center',
+                    }}
+                  >
+                    {previewAudioError}
+                  </small>
+                ) : null}
               </div>
             ) : null}
           </div>

@@ -4,7 +4,9 @@ import { NextResponse } from 'next/server';
 import { getOrderUploadQuotaLimit } from '@/lib/order-submission';
 import { prisma } from '@/lib/prisma';
 import {
+  getRequestOrigin,
   r2Ready,
+  toPlayableAudioUrl,
   uploadAudioToR2,
   validateAudioFileInput,
 } from '@/lib/r2';
@@ -222,6 +224,7 @@ export async function POST(request: Request) {
       });
     }
 
+    const origin = getRequestOrigin(request);
     return NextResponse.json(
       {
         deduplicated,
@@ -230,7 +233,7 @@ export async function POST(request: Request) {
           title: finalTitle,
           artist: finalArtist,
           publicId: finalKey,
-          secureUrl: finalUrl,
+          secureUrl: toPlayableAudioUrl(finalUrl, origin),
           sha256Hash,
           resourceType: 'audio',
           bytes: buffer.byteLength,

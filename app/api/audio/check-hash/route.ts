@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { prisma } from '@/lib/prisma';
+import { getRequestOrigin, toPlayableAudioUrl } from '@/lib/r2';
 
 export const runtime = 'nodejs';
 
@@ -53,13 +54,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ exists: false });
     }
 
+    const origin = getRequestOrigin(request);
     return NextResponse.json({
       exists: true,
       id: existing.id,
       title: existing.title,
       artist: existing.artist,
       publicId: existing.publicId,
-      secureUrl: existing.secureUrl,
+      secureUrl: toPlayableAudioUrl(existing.secureUrl, origin),
     });
   } catch (error) {
     if (error instanceof SyntaxError) {

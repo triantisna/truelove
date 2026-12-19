@@ -10,6 +10,7 @@ import {
 } from '@/lib/order-submission';
 import { syncOrderToWebsite } from '@/lib/order-to-website';
 import { prisma } from '@/lib/prisma';
+import { getRequestOrigin } from '@/lib/r2';
 import { sanitizeSlug } from '@/lib/slug';
 
 export const runtime = 'nodejs';
@@ -62,7 +63,7 @@ const PUBLIC_ORDER_SELECT = {
  * Memuat data order berdasarkan submissionToken tanpa pernah mengekspos ID internal.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ orderToken: string }> },
 ) {
   try {
@@ -89,7 +90,7 @@ export async function GET(
     }
 
     return NextResponse.json({
-      order: toPublicOrderSubmissionDTO(order),
+      order: toPublicOrderSubmissionDTO(order, getRequestOrigin(request)),
     });
   } catch (error) {
     console.error('[SUBMIT_GET_ERROR]', error);
@@ -263,7 +264,10 @@ export async function POST(
     return NextResponse.json({
       ok: true,
       slug: bridgedWebsite.slug,
-      order: toPublicOrderSubmissionDTO(updatedOrder),
+      order: toPublicOrderSubmissionDTO(
+        updatedOrder,
+        getRequestOrigin(request),
+      ),
     });
   } catch (error) {
     console.error('[SUBMIT_POST_ERROR]', error);

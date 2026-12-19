@@ -4,14 +4,16 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
 import {
+  getRequestOrigin,
   r2Ready,
+  toPlayableAudioUrl,
   uploadAudioToR2,
   validateAudioFileInput,
 } from '@/lib/r2';
 
 export const runtime = 'nodejs';
 
-export async function GET() {
+export async function GET(request: Request) {
   const authResult = await requireAdmin();
   if (!authResult.ok) return authResult.response;
 
@@ -23,11 +25,17 @@ export async function GET() {
       );
     }
 
+    const origin = getRequestOrigin(request);
     const music = await prisma.music.findMany({
       orderBy: { createdAt: 'desc' },
     });
 
-    return NextResponse.json(music);
+    return NextResponse.json(
+      music.map((item) => ({
+        ...item,
+        url: toPlayableAudioUrl(item.url, origin),
+      })),
+    );
   } catch (error) {
     console.error('[MUSIC_LIST_ERROR]', error);
     return NextResponse.json({ error: 'MUSIC_LIST_FAILED' }, { status: 500 });
@@ -139,7 +147,14 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json(music, { status: 201 });
+    const origin = getRequestOrigin(request);
+    return NextResponse.json(
+      {
+        ...music,
+        url: toPlayableAudioUrl(music.url, origin),
+      },
+      { status: 201 },
+    );
   } catch (error) {
     console.error('[MUSIC_CREATE_ERROR]', error);
     return NextResponse.json(

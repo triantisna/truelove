@@ -23,6 +23,7 @@ export default function MusicPicker({
 }: Props) {
   const [musics, setMusics] = useState<MusicOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [audioError, setAudioError] = useState('');
   const onSelectMusicRef = useRef(onSelectMusic);
   onSelectMusicRef.current = onSelectMusic;
 
@@ -68,6 +69,10 @@ export default function MusicPicker({
     }
     return null;
   }, [musics, value, isDirectUrl]);
+
+  useEffect(() => {
+    setAudioError('');
+  }, [selectedMusic?.url]);
 
   useEffect(() => {
     if (!loading) {
@@ -117,14 +122,32 @@ export default function MusicPicker({
       </select>
 
       {selectedMusic?.url ? (
-        <audio
-          controls
-          preload="none"
-          src={selectedMusic.url}
-          style={{ width: '100%', height: '36px' }}
-        >
-          Browser Anda tidak mendukung pemutar audio.
-        </audio>
+        <>
+          <audio
+            key={selectedMusic.url}
+            controls
+            preload="metadata"
+            src={selectedMusic.url}
+            onLoadedMetadata={() => setAudioError('')}
+            onError={() => {
+              console.warn(
+                '[MusicPicker] Gagal memuat preview audio:',
+                selectedMusic.url,
+              );
+              setAudioError(
+                'Preview audio gagal dimuat. Coba pilih ulang atau periksa endpoint /api/audio/stream.',
+              );
+            }}
+            style={{ width: '100%', height: '36px' }}
+          >
+            Browser Anda tidak mendukung pemutar audio.
+          </audio>
+          {audioError ? (
+            <small role="alert" style={{ color: '#b42318', fontSize: '0.78rem' }}>
+              {audioError}
+            </small>
+          ) : null}
+        </>
       ) : null}
     </div>
   );

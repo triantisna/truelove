@@ -33,8 +33,7 @@ const mockData: Record<string, any> = {
   // Ruang 4: The Grand Unveil
   masterpieceWish:
     'Nadira, karya terbaik di pameran ini bukan foto, bukan kutipan, dan bukan bingkai yang kupilih dengan hati-hati. Karya terbaiknya adalah hari-hari biasa yang kita lewati bersama dan terasa luar biasa.\n\nTiga tahun ini kamu mengajariku bahwa cinta tidak harus megah. Ia cukup hadir, mau mendengar, dan tetap tinggal ketika keadaan sedang tidak mudah. Terima kasih sudah memilih tinggal.\n\nSelamat ulang tahun hubungan kita yang ketiga. Aku berharap pameran ini tidak pernah ditutup, dan kita terus menambah karya baru di dinding yang masih panjang. Aku mencintaimu, hari ini dan di semua hari yang belum datang.',
-  backgroundMusic:
-    'https://res.cloudinary.com/oxzkml7u/video/upload/v1789622686/truelove/music/ytdnbb4hsfeuafh1tpgg.mp3',
+  backgroundMusic: '',
 
   // Ruang 5: Guestbook
   guestbookMessage:

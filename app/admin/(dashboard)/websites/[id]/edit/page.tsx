@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import EditWebsiteForm from '@/components/admin/EditWebsiteForm';
 import { parseTimestampToSeconds } from '@/lib/audio-timestamp';
 import { prisma } from '@/lib/prisma';
+import { getServerRequestOrigin } from '@/lib/request-origin';
 import { getWebsiteById } from '@/lib/websites';
 
 type PageProps = {
@@ -50,9 +51,11 @@ export default async function EditWebsitePage({ params }: PageProps) {
   let website: Awaited<ReturnType<typeof getWebsiteById>> = null;
   let linkedOrder: { submissionData: unknown } | null = null;
 
+  const baseUrl = await getServerRequestOrigin();
+
   try {
     [website, linkedOrder] = await Promise.all([
-      getWebsiteById(id),
+      getWebsiteById(id, { baseUrl }),
       prisma
         ? prisma.order.findUnique({
             where: { websiteId: id },
